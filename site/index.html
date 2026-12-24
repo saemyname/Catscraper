@@ -17,7 +17,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body>
-<canvas id="c" aria-label="A tall cat tower at night. Every cat was left by a visitor. Leo is at the bottom."></canvas>
+<canvas id="c" aria-label="A tall cat tower at night. Every cat was left by a visitor. Kay and Leo live at the bottom."></canvas>
 <h1>Catscraper</h1><div id="n"></div><div id="say" role="status"></div><button id="add">Add your cat</button>
 <div id="make" hidden><div id="tabs" role="tablist"><button role="tab" data-t="cat">Cat</button><button role="tab" data-t="eyes">Eyes</button><button role="tab" data-t="tower">Tower</button></div>
 <div class="pane" data-p="cat"><div class="row" role="radiogroup" aria-label="Coat" data-k="coat"></div><div class="row" role="radiogroup" aria-label="Pattern" data-k="pattern"></div><div class="row" role="radiogroup" aria-label="Build" data-k="build"></div></div>
@@ -37,12 +37,13 @@ const cam = new THREE.PerspectiveCamera(17, 1, 1, 600), S = new THREE.Scene(), l
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sky()), qs = new THREE.Scene().add(quad), qc = new THREE.Camera(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); quad.frustumCulled = false;
 
 const pick = a => a[Math.random() * a.length | 0], SIZE = .74, PACE = .85, SPEED = .36 * 1.25 / .60 * SIZE * PACE, REACH = 1.25, FRONT = .75, JUMP = 1.25, cats = [], rnd = (a, b) => a + (b - a) * Math.random();   // SPEED follows the stride, so paws do not slide
-// ---------- who lives here: tower[0] is Leo, then every saved cat from the oldest up ----------
-const LEO = { id: 0, d: { coat: 'cheese', pattern: 'tabby', eye: LEO_EYE, eyeColor: 'gold', build: 'mid', top: 'bowl', mid: 'shelf', floor: 'cabin', fluff: 1, leo: true } }, DEMO = Q.has('demo'), home = rows => [LEO, ...rows.map(([id, code]) => ({ id, d: decode(code) }))];
-let tower = [LEO], mine = 0, said; try { mine = +localStorage.getItem('catscraper') || 0; } catch {}
+// ---------- who lives here: tower[0] is Kay, tower[1] is Leo, then every saved cat from the oldest up ----------
+const KAY = { id: 'kay', d: { coat: 'mackerel', pattern: 'tabby', eye: LEO_EYE, eyeColor: 'green', build: 'mid', top: 'hammock', mid: 'basket', floor: 'cabin', name: 'KAY' } };
+const LEO = { id: 'leo', d: { coat: 'cheese', pattern: 'tabby', eye: LEO_EYE, eyeColor: 'gold', build: 'mid', top: 'bowl', mid: 'shelf', floor: 'cabin', fluff: 1, name: 'LEO' } }, DEMO = Q.has('demo'), home = rows => [KAY, LEO, ...rows.map(([id, code]) => ({ id, d: decode(code) }))];
+let tower = [KAY, LEO], mine = 0, said; try { mine = +localStorage.getItem('catscraper') || 0; } catch {}
 const say = (text, stay) => { clearTimeout(said); $('#say').textContent = text; if (text && !stay) said = setTimeout(() => say(''), 7000); };
 const remember = id => { mine = id; try { id ? localStorage.setItem('catscraper', id) : localStorage.removeItem('catscraper'); } catch {} $('#add').textContent = id ? 'See your cat' : 'Add your cat'; };
-if (DEMO) { mine = 0; tower = [LEO, ...Array.from({ length: (+Q.get('demo') || 14) - 1 }, (_, i) => ({ id: i + 1, d: Object.fromEntries(Object.entries(FIELDS).map(([k, v], j) => [k, v[Math.floor(Math.abs(Math.sin((i + 1) * 12.9898 + j * 78.233) * 43758.5453) % 1 * v.length)]])) }))]; }
+if (DEMO) { mine = 0; tower = [KAY, LEO, ...Array.from({ length: Math.max(0, (+Q.get('demo') || 14) - 2) }, (_, i) => ({ id: i + 1, d: Object.fromEntries(Object.entries(FIELDS).map(([k, v], j) => [k, v[Math.floor(Math.abs(Math.sin((i + 1) * 12.9898 + j * 78.233) * 43758.5453) % 1 * v.length)]])) }))]; }
 else try { const r = await fetch('api/cats', { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; tower = home((await r.json()).cats); if (mine && !tower.some(t => t.id === mine)) mine = 0; } catch { say('The other cats could not be loaded. Reload to try again.', true); }
 if (!DEMO) remember(mine);
 
@@ -57,7 +58,7 @@ function seat(i, mood) {
   const k = spare.pop() ?? newCat(), s = spot(i), d = tower[i].d; Object.assign(k, { i, d, side: s.side, low: false, leg: undefined, calm: 0, drop: 1, yaw: 0, look: rnd(-.6, .6), wait: rnd(1, 5), at: 'deck', pose: null, mix: [0, 0, 0], plan: [], jump: null, turn: .3, blink: rnd(1, 6) });
   k.g.position.y = s.y; k.k.build(d.build); setCat(k.U, { fluff: 0, ...d }); RESTS.forEach((_, j) => k.k.rest[j] = 0); shut(k); k.k.play('stand', 0); k.k.mixer.setTime(rnd(0, 5)); furnish(k, i === last());
   k.b.position.set(k.st.userData.dx + rnd(-1, 1) * REACH, 0, FRONT); k.yaw = k.look; S.add(k.g); cats.push(k);
-  if (mood && i === 0) { k.b.position.x = .55; k.look = k.yaw = .1; settle(k, 'sit', true); } else if (mood) { const n = pick(['deck', 'deck', ...Object.keys(k.st.userData.places)]); if (n !== 'deck') putAt(k, n); }
+  if (mood && d.name) { k.b.position.x = -s.side * .55; k.look = k.yaw = -s.side * .1; settle(k, d === LEO.d ? 'sit' : 'loaf', true); } else if (mood) { const n = pick(['deck', 'deck', ...Object.keys(k.st.userData.places)]); if (n !== 'deck') putAt(k, n); }
   return k;
 }
 function leave(k) { S.remove(k.g); cats.splice(cats.indexOf(k), 1); spare.push(k); }

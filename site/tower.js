@@ -23,8 +23,8 @@ function mat(night, ember, kind = 0) {
 }
 const ROPE = mat([.105, .052, .040], [.62, .30, .115], 1), PLUSH = mat([.080, .035, .062], [.50, .20, .17]), WOOD = mat([.050, .024, .034], [.36, .145, .060]), WEAVE = mat([.090, .042, .036], [.55, .24, .085], 2), PLANK = mat([.40, .335, .36], [1., .84, .60], 4), HOLE = mat([.010, .006, .016], [.020, .010, .020]), DARK = mat([.018, .011, .034], [.040, .022, .050], 3), PETAL = mat([.42, .22, .12], [1., .66, .30]);
 
-// LEO over the door: cream letters on a dark board
-const SIGN = (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 104; const x = c.getContext('2d'); x.font = '800 84px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.letterSpacing = '6px'; x.fillStyle = '#fff'; x.fillText('LEO', 131, 57); const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
+// a name over the door: cream letters on a dark board
+const signs = {}, SIGN = name => signs[name] ??= (() => { const c = document.createElement('canvas'); c.width = 256; c.height = 104; const x = c.getContext('2d'); x.font = '800 84px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif'; x.textAlign = 'center'; x.textBaseline = 'middle'; x.letterSpacing = '6px'; x.fillStyle = '#fff'; x.fillText(name, 131, 57); const t = new THREE.CanvasTexture(c); t.anisotropy = 4;
   return new THREE.ShaderMaterial({ uniforms: { uT: { value: t }, uPx: PX }, vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `uniform sampler2D uT; uniform float uPx; varying vec2 vU; ${NOISE} void main(){ vec2 q = gl_FragCoord.xy / uPx; float g = h21(floor(q * 1.15)) * .6 + vn(q * .75) * .4 - .5; gl_FragColor = vec4(mix(vec3(.105, .045, .040), vec3(1., .80, .46), smoothstep(.35, .65, texture2D(uT, vU).r)) * (1. + g * .22), 1.); }` }); })();
 
@@ -64,7 +64,7 @@ export function storey(d, side, top) {
   // a den: the cat creeps in through the door, turns round out of sight and looks out. a = which way the door faces, door = distance from the middle, sit = how far behind the door it lies, y = floor inside
   const den = (a, door, shut, sit, y) => { const nx = Math.sin(a), nz = Math.cos(a), at = r => ({ x: fx + nx * r, z: fz + nz * r }), t = (.75 - fz) / nz; places.den = { ...at(door - sit), y, kind: 'den', a, nx, nz, shut: at(shut), before: at(t), deep: at(shut - 1.3) }; };
   if (d.floor === 'house') { f.add(put(G.cube, WEAVE, 0, .58), put(G.hole, HOLE, 0, .53, .506)); places.floor = { x: fx, y: 1.17, z: -.62, kind: 'roof' }; den(0, .51, .51, .15, .05); }
-  if (d.floor === 'cabin') { f.add(put(G.walls, d.leo ? PLANK : WEAVE), put(G.arch, HOLE, 0, 0, .516), put(G.trim, WOOD, 0, .52, .52)); for (const s of [-1, 1]) f.add(put(G.roof, PLUSH, s * .40, 1.13, 0, 0, 0, -s * .735)); if (d.leo) f.add(put(G.board, WOOD, 0, 1.14, .66), put(G.face, SIGN, 0, 1.14, .687)); den(0, .52, .52, .15, .02); }
+  if (d.floor === 'cabin') { f.add(put(G.walls, d.name ? PLANK : WEAVE), put(G.arch, HOLE, 0, 0, .516), put(G.trim, WOOD, 0, .52, .52)); for (const s of [-1, 1]) f.add(put(G.roof, PLUSH, s * .40, 1.13, 0, 0, 0, -s * .735)); if (d.name) f.add(put(G.board, WOOD, 0, 1.14, .66), put(G.face, SIGN(d.name), 0, 1.14, .687)); den(0, .52, .52, .15, .02); }
   if (d.floor === 'tunnel') { const a = -side * Math.PI / 9, t = new THREE.Group(); t.rotation.y = a; t.position.y = .55; t.add(put(G.barrel, PLUSH)); for (const s of [-1, 1]) t.add(put(G.ring, WOOD, 0, 0, s * .5)); t.add(put(G.back, HOLE, 0, 0, -.40)); f.add(t); fx = side * 1.2; fz = -.5; f.position.set(fx, .01, fz); den(a, .5, -.40, .42, .07); places.den.tube = { x: fx, y: .56, z: fz, r: .55 }; }
   if (d.floor === 'cushion') { f.add(put(G.bed, PLUSH, 0, .15), put(G.pad, WEAVE, 0, .06)); places.floor = { x: fx, y: .12, z: -.62, kind: 'bed' }; }
   return g;
@@ -75,13 +75,13 @@ function leafGeo() { const n = 12, v = [], f = []; for (let i = 0; i <= n; i++) 
 const LEAF = leafGeo();
 function sprig(points, leaves, size, flower) {
   const g = new THREE.Group(), c = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))); g.add(new THREE.Mesh(new THREE.TubeGeometry(c, 40, .028, 8), DARK));
-  for (let i = 0; i < leaves; i++) { const t = .22 + .76 * i / (leaves - 1), l = put(LEAF, DARK, ...c.getPoint(t).toArray(), .9, 0, 0); l.rotation.order = 'ZYX'; l.rotation.z = i % 2 ? .35 : Math.PI - .35; l.scale.setScalar(size * (1.1 - .35 * t)); g.add(l); }
-  if (flower) { const e = c.getPoint(1); for (let i = 0; i < 5; i++) { const l = put(LEAF, PETAL, e.x, e.y, e.z + .05, Math.PI / 2, 0, 0); l.rotation.order = 'ZYX'; l.rotation.z = i * 1.2566 + .3; l.scale.setScalar(.27); g.add(l); } } return g;
+  for (let i = 0; i < leaves; i++) { const t = .22 + (flower ? .58 : .76) * i / (leaves - 1), l = put(LEAF, DARK, ...c.getPoint(t).toArray(), .9, 0, 0); l.rotation.order = 'ZYX'; l.rotation.z = i % 2 ? .35 : Math.PI - .35; l.scale.setScalar(size * (1.1 - .35 * t)); g.add(l); }
+  if (flower) { const e = c.getPoint(1); for (let i = 0; i < 5; i++) { const l = put(LEAF, PETAL, e.x, e.y, e.z + .25, Math.PI / 2, 0, 0); l.rotation.order = 'ZYX'; l.rotation.z = i * 1.2566 + .3; l.scale.setScalar(.27); g.add(l); } } return g;
 }
 export function ground() {
   const g = new THREE.Group(), hill = put(new THREE.SphereGeometry(1, 96, 48), DARK); hill.scale.set(13, 2.2, 6); hill.position.y = -2.2; g.add(hill);
-  const P = [[-3.7, 1, .9, 1], [-3.1, 1.3, .55, 0], [3.2, 1.2, .8, 1], [4.0, 1.0, .85, 0], [-4.9, 1.2, 1.2, 0], [5.1, 1.0, 1.25, 1], [-6.2, 1, 1.5, 1], [6.5, 1, 1.4, 0]];
-  P.forEach(([x, z, h, f], i) => { const b = i % 2 ? .25 : -.2, s = sprig([[0, 0, 0], [b * .4, h * .8, 0], [b, h * 1.7, .1]], 7, .55 * h + .12, f); s.position.set(x, -.12 - x * x * .012, z); g.add(s); }); return g;
+  const P = [[-4.2, 1, .85, 1], [-3.25, 1.3, .5, 0], [3.4, 1.2, .75, 1], [4.65, 1.0, .9, 0], [-5.55, 1.2, 1.2, 0], [6.1, 1.0, 1.25, 1], [-7.15, 1, 1.45, 1], [7.75, 1, 1.4, 0]];
+  P.forEach(([x, z, h, f], i) => { const b = i % 2 ? .25 : -.2, s = sprig([[0, 0, 0], [b * .4, h * .8, 0], [b, h * 1.7, .1]], f ? 5 : 7, .55 * h + .12, f); s.position.set(x, -.12 - x * x * .012, z); g.add(s); }); return g;
 }
 // branches reaching in from the sides, now and then
 export function branch(i) { const s = i % 2 ? 1 : -1, g = sprig([[s * 1.9, .7, 0], [s * .8, .35, .1], [0, 0, .1], [-s * .7, -.45, .1]], 8, .62); g.userData.side = s; return g; }
