@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>Catscraper</title>
+<style>
+:root{--ink:#241a2c;--cream:#ffe9bd;--amber:#f0a23a}
+*{box-sizing:border-box}html{background:#171427;scrollbar-width:none}html::-webkit-scrollbar{display:none}body{margin:0;color:var(--cream);font:600 16px/1.2 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
+canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block}
+h1{position:fixed;left:24px;top:22px;margin:0;font-size:22px;letter-spacing:-.01em}#n{position:fixed;right:24px;top:25px;font-variant-numeric:tabular-nums}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
+#add,#ok{background:var(--cream);color:var(--ink);border-radius:999px;padding:15px 26px}#add{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap}
+#make{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 20px));padding:14px;border-radius:26px;background:#241a2cf2;display:grid;gap:10px}[hidden]{display:none!important}
+#tabs{display:flex;gap:4px}#tabs button{flex:1;padding:12px 0;border-radius:14px;opacity:.65}#tabs button[aria-selected=true]{opacity:1;background:#ffffff1c}
+.pane{display:grid;gap:8px;align-content:center;min-height:178px}.row{display:flex;gap:7px;justify-content:center}.row button{flex:1 1 0;max-width:80px;height:54px;border-radius:15px;display:grid;place-items:center;background:#ffffff12;padding:0}.row button[aria-checked=true]{background:var(--cream);color:var(--ink)}
+.row svg{width:38px;height:38px;display:block}.dot{width:28px;height:28px;border-radius:50%;border:2px solid #ffffff40}[aria-checked=true] .dot{border-color:var(--ink)}
+.row.named{justify-content:flex-start}.row.named span:first-child{flex:0 0 62px;align-self:center;opacity:.75}.end{display:flex;justify-content:space-between}#no{padding:15px 20px}body.making{overflow:hidden}body.making canvas{touch-action:none;cursor:grab}
+#say{position:fixed;left:50%;top:62px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 36px);background:#241a2cf2;padding:12px 18px;border-radius:16px;text-align:center}#say:empty{display:none}#make[inert]{opacity:.75}
+@media(max-width:480px){h1{left:18px;top:18px}#n{right:18px;top:21px}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
+</head><body>
+<canvas id="c" aria-label="A tall cat tower at night. Every cat was left by a visitor. Leo is at the bottom."></canvas>
+<h1>Catscraper</h1><div id="n"></div><div id="say" role="status"></div><button id="add">Add your cat</button>
+<div id="make" hidden><div id="tabs" role="tablist"><button role="tab" data-t="cat">Cat</button><button role="tab" data-t="eyes">Eyes</button><button role="tab" data-t="tower">Tower</button></div>
+<div class="pane" data-p="cat"><div class="row" role="radiogroup" aria-label="Coat" data-k="coat"></div><div class="row" role="radiogroup" aria-label="Pattern" data-k="pattern"></div><div class="row" role="radiogroup" aria-label="Build" data-k="build"></div></div>
+<div class="pane" data-p="eyes"><div class="row" role="radiogroup" aria-label="Eye shape" data-k="eye"></div><div class="row" role="radiogroup" aria-label="Eye colour" data-k="eyeColor"></div></div>
+<div class="pane" data-p="tower"><div class="row named" role="radiogroup" aria-label="Top" data-k="top"><span>Top</span></div><div class="row named" role="radiogroup" aria-label="Middle" data-k="mid"><span>Middle</span></div><div class="row named" role="radiogroup" aria-label="Floor" data-k="floor"><span>Floor</span></div></div>
+<div class="end"><button id="no">Cancel</button><button id="ok">Leave it here</button></div></div>
+<script type="module">
+// The tower. Cats are kept by server/ (api/cats). ?demo shows sample cats and saves nothing, ?demo=200 as many as you like. ?at=0..1 opens at a height (0 = top), ?make=cat|eyes|tower opens the maker, ?all shows the whole tower
+import * as THREE from 'three';
+import { loadLeo, RESTS } from '../3D Models/leo/web/leo.js';
+import { grainLook, faceLook, setCat, COATS, PATTERNS, VISITOR_EYES, EYE_COLORS, LEO_EYE } from '../3D Models/leo/web/styles.js';
+import { FIELDS, encode, decode } from './code.js';
+import { PX, STOREY, DECK, FLOORS, PERCHES, storey, spot, ground, branch, sky } from './tower.js';
+const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s), all = s => document.querySelectorAll(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R = new THREE.WebGLRenderer({ canvas: c, preserveDrawingBuffer: Q.has('shot') }), DPR = Math.min(devicePixelRatio, 2); R.setPixelRatio(DPR); R.setClearColor(0, 0); R.localClippingEnabled = true;
+const cam = new THREE.PerspectiveCamera(17, 1, 1, 600), S = new THREE.Scene(), leo = await loadLeo('../3D Models/leo/web/leo-web-grain.glb', '../3D Models/leo/web/leo-poses.bin'), floor = ground(); S.add(floor);
+const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sky()), qs = new THREE.Scene().add(quad), qc = new THREE.Camera(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); quad.frustumCulled = false;
+
+const pick = a => a[Math.random() * a.length | 0], SIZE = .74, PACE = .85, SPEED = .36 * 1.25 / .60 * SIZE * PACE, REACH = 1.25, FRONT = .75, JUMP = 1.25, cats = [], rnd = (a, b) => a + (b - a) * Math.random();   // SPEED follows the stride, so paws do not slide
+// ---------- who lives here: tower[0] is Leo, then every saved cat from the oldest up ----------
+const LEO = { id: 0, d: { coat: 'cheese', pattern: 'tabby', eye: LEO_EYE, eyeColor: 'gold', build: 'mid', top: 'bowl', mid: 'shelf', floor: 'cabin', fluff: 1, leo: true } }, DEMO = Q.has('demo'), home = rows => [LEO, ...rows.map(([id, code]) => ({ id, d: decode(code) }))];
+let tower = [LEO], mine = 0, said; try { mine = +localStorage.getItem('catscraper') || 0; } catch {}
+const say = (text, stay) => { clearTimeout(said); $('#say').textContent = text; if (text && !stay) said = setTimeout(() => say(''), 7000); };
+const remember = id => { mine = id; try { id ? localStorage.setItem('catscraper', id) : localStorage.removeItem('catscraper'); } catch {} $('#add').textContent = id ? 'See your cat' : 'Add your cat'; };
+if (DEMO) { mine = 0; tower = [LEO, ...Array.from({ length: (+Q.get('demo') || 14) - 1 }, (_, i) => ({ id: i + 1, d: Object.fromEntries(Object.entries(FIELDS).map(([k, v], j) => [k, v[Math.floor(Math.abs(Math.sin((i + 1) * 12.9898 + j * 78.233) * 43758.5453) % 1 * v.length)]])) }))]; }
+else try { const r = await fetch('api/cats', { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; tower = home((await r.json()).cats); if (mine && !tower.some(t => t.id === mine)) mine = 0; } catch { say('The other cats could not be loaded. Reload to try again.', true); }
+if (!DEMO) remember(mine);
+
+function furnish(k, top) { if (k.st) k.g.remove(k.st); k.st = storey(k.d, k.side, top); k.g.add(k.st); k.top = top; }
+const spare = [], liveAt = i => cats.find(k => k.i === i), last = () => tower.length - 1;
+function newCat() {
+  const k = leo.make(14), g = new THREE.Group(), b = new THREE.Group(), U = grainLook(k, leo, new THREE.Vector3(.45, .75, -.5)); U.uPx = PX; faceLook(k, { nose: '#5a2430', whisk: '#ffdf9c', tuft: '#8a3f2a' }); const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e4), wall = clip.clone(); k.object.traverse(o => { if (o.isMesh) o.material.clippingPlanes = [clip, wall]; });
+  k.object.position.z = .32; b.add(k.object); b.scale.setScalar(SIZE); g.add(b); return { g, b, k, U, clip, wall };
+}
+// put the cat of storey i on the tower. mood = already busy with something, as if it had been there all along
+function seat(i, mood) {
+  const k = spare.pop() ?? newCat(), s = spot(i), d = tower[i].d; Object.assign(k, { i, d, side: s.side, low: false, leg: undefined, calm: 0, drop: 1, yaw: 0, look: rnd(-.6, .6), wait: rnd(1, 5), at: 'deck', pose: null, mix: [0, 0, 0], plan: [], jump: null, turn: .3, blink: rnd(1, 6) });
+  k.g.position.y = s.y; k.k.build(d.build); setCat(k.U, { fluff: 0, ...d }); RESTS.forEach((_, j) => k.k.rest[j] = 0); shut(k); k.k.play('stand', 0); k.k.mixer.setTime(rnd(0, 5)); furnish(k, i === last());
+  k.b.position.set(k.st.userData.dx + rnd(-1, 1) * REACH, 0, FRONT); k.yaw = k.look; S.add(k.g); cats.push(k);
+  if (mood && i === 0) { k.b.position.x = .55; k.look = k.yaw = .1; settle(k, 'sit', true); } else if (mood) { const n = pick(['deck', 'deck', ...Object.keys(k.st.userData.places)]); if (n !== 'deck') putAt(k, n); }
+  return k;
+}
+function leave(k) { S.remove(k.g); cats.splice(cats.indexOf(k), 1); spare.push(k); }
+// only storeys near the view have a cat and furniture, so the tower may grow as tall as it likes
+function tend(y, v) {
+  const a = Math.floor((y - v / 2 - .24) / STOREY), b = Math.floor((y + v / 2 - .24) / STOREY), ok = i => i >= 0 && i <= last() && !liveAt(i);
+  for (const k of [...cats]) if (k !== open && (k.i < a - 3 || k.i > b + 3)) leave(k);
+  for (let i = a; i <= b; i++) if (ok(i)) seat(i, true); if (ok(b + 1)) seat(b + 1, true); else if (ok(a - 1)) seat(a - 1, true);
+}
+// ---------- what a cat does all day: stroll, sit down, jump up to something soft and curl up ----------
+const FITS = { bowl: ['roll', 'loaf', 'roll'], hammock: ['loaf', 'roll'], basket: ['roll', 'loaf'], shelf: ['sit', 'loaf', 'roll'], roof: ['sit', 'loaf'], bed: ['roll', 'loaf'], deck: ['sit', 'sit', 'loaf'], den: ['loaf'] }, place = (k, n) => k.st.userData.places[n];
+function settle(k, pose, now) { k.pose = pose; k.k.play(pose, now ? 0 : .7); if (now) { k.mix = RESTS.map(r => +(r === pose)); k.k.mixer.setTime(rnd(0, 5)); } k.wait = rnd(12, 30); k.calm = 0; }
+// inside a den nothing of the cat shows beyond the dark of the door
+function shut(k, p) { if (!p) { k.clip.normal.set(0, 1, 0); k.clip.constant = 1e4; return; } k.clip.normal.set(p.nx, 0, p.nz); k.clip.constant = -(p.nx * p.shut.x + p.nz * p.shut.z); }
+function putAt(k, n) { const p = place(k, n); k.at = n; k.b.position.set(p.x, p.y, p.z); k.look = k.yaw = n === 'den' ? p.a : rnd(-.45, .45); if (n === 'den') { k.low = true; shut(k, p); } settle(k, pick(FITS[p.kind]), true); }
+function next(k) {                                                // decide what to do now
+  const P = k.st.userData.places, up = Object.keys(P), r = Math.random();
+  if (k.at === 'den') { k.plan = [['out']]; return; }
+  if (k.at !== 'deck') { const o = k.at === 'mid' && r < .4 ? 'top' : k.at === 'top' && r < .5 ? 'mid' : 'deck'; k.plan = [['jump', o]]; if (o !== 'deck') k.plan.push(['rest']); return; }
+  if (r < .30) k.plan = [['walk', stroll(k)]]; else if (r < .50) k.plan = [['rest']]; else { const to = pick(up); k.plan = to === 'den' ? [['walk', P.den.before.x], ['in'], ['rest']] : to === 'top' ? [['walk', P.mid.x * .35], ['jump', 'mid'], ['jump', 'top'], ['rest']] : [['walk', P[to].x * .35], ['jump', to], ['rest']]; }
+}
+const stroll = k => { let x; do x = k.st.userData.dx + rnd(-1, 1) * REACH; while (Math.abs(x - k.b.position.x) < .8); return x; };
+const turnTo = (k, want, dt, v = 2.6) => { let e = want - k.yaw; e = Math.atan2(Math.sin(e), Math.cos(e)); k.yaw += Math.sign(e) * Math.min(Math.abs(e), dt * v); return Math.abs(e); };
+function live(k, dt) {
+  { const T = k.at === 'den' && k.pose && place(k, 'den').tube, w = k.wall;   // the round wall of the tunnel hides a tail lying against it
+    if (T) { const D = place(k, 'den'); w.normal.set(-D.nz, 1, D.nx).multiplyScalar(Math.SQRT1_2); w.constant = T.r - (w.normal.x * T.x + w.normal.y * (T.y + k.g.position.y) + w.normal.z * T.z); } else { w.normal.set(0, 1, 0); w.constant = 1e4; } }
+  const p = k.b.position; let clip = 'stand', rate = 1;
+  if (k === open) { k.yaw = k.turn; p.x += (k.st.userData.dx * .5 - p.x) * Math.min(1, dt * 6); p.z = FRONT; }
+  else if (k.jump) {                                              // the clip crouches, flies from 30 % to 66 % and lands
+    const j = k.jump; j.t += dt; const u = Math.min(1, Math.max(0, (j.t / JUMP - .30) / .36)); clip = null; p.lerpVectors(j.a, j.b, u); p.y += (.42 + .10 * Math.abs(j.b.y - j.a.y)) * 4 * u * (1 - u); p.z += j.out * Math.sin(Math.PI * u);
+    if (j.t >= JUMP) { p.copy(j.b); k.at = j.to; k.jump = null; k.look = rnd(-.45, .45); k.k.play('stand', .25); }
+  } else if (k.pose) { clip = null; turnTo(k, k.look, dt); k.calm += dt; if ((k.wait -= dt) < 0) { k.pose = null; k.k.play(k.low ? 'creep' : 'stand', .7); } }
+  else if (k.mix.some(v => v > 0)) clip = null;                   // getting up
+  else if (k.plan.length) {
+    const [what, arg] = k.plan[0];
+    if (what === 'walk') { const d = arg - p.x; clip = 'walk'; rate = PACE; if (turnTo(k, Math.sign(d) * 1.45, dt) < .7) p.x += Math.sign(d) * Math.min(SPEED * dt, Math.abs(d)); if (Math.abs(d) < .012) { k.plan.shift(); k.look = Math.max(-1, Math.min(1, rnd(-.6, .6) + p.x * .4)); k.wait = rnd(2, 6); } }
+    if (what === 'in' || what === 'out') {                        // creep to a point; behind the dark of the door the cat turns round unseen
+      const D = place(k, 'den'), out = what === 'out'; k.low = true; clip = 'creep'; rate = PACE; k.leg ??= 0; const back = !out && k.leg === 0, to = out ? D.before : k.leg ? D : D.deep, want = back ? D.a + Math.PI : D.a;
+      if (turnTo(k, want, dt) < .06) { shut(k, D); const dx = to.x - p.x, dz = to.z - p.z, l = Math.hypot(dx, dz), s = Math.min(SPEED * dt, l); if (l > 1e-4) { p.x += dx / l * s; p.z += dz / l * s; } const r = out ? 1 - Math.min(1, l / .5) : Math.min(1, Math.max(0, 1 - ((p.x - D.x) * D.nx + (p.z - D.z) * D.nz) / .5)); p.y = D.y * (out ? 1 - r : r);
+        if (l < .01) { if (back) { k.leg = 1; k.yaw = D.a; } else { k.leg = undefined; k.plan.shift(); if (out) { k.low = false; k.at = 'deck'; p.y = 0; p.z = FRONT; shut(k); k.look = rnd(-.6, .6); k.wait = rnd(1, 4); } else { k.at = 'den'; p.y = D.y; k.look = D.a + rnd(-.08, .08); } } } }
+    }
+    if (what === 'jump') { const q = arg === 'deck' ? { x: k.st.userData.dx + Math.sign(p.x) * rnd(.1, .7), y: 0, z: FRONT } : place(k, arg), to = new THREE.Vector3(q.x, q.y, q.z), e = turnTo(k, Math.atan2(to.x - p.x, to.z - p.z), dt, 3.4); if (e > .2) { clip = 'walk'; rate = PACE; } if (e < .02) { k.plan.shift(); k.jump = { a: p.clone(), b: to, t: 0, to: arg, out: Math.sign(to.x) !== Math.sign(p.x) ? .75 : 0 }; k.k.play('stand', 0); k.k.play('jump', .1); clip = null; } }
+    if (what === 'rest') { if (turnTo(k, k.look, dt) < .05) { k.plan.shift(); settle(k, pick(FITS[k.at === 'deck' ? 'deck' : place(k, k.at).kind])); clip = null; } else { clip = k.low ? 'creep' : 'walk'; rate = PACE; } }
+  } else if (k.low) { next(k); clip = null; } else { if (turnTo(k, k.look, dt) > .25) { clip = 'walk'; rate = PACE; } if ((k.wait -= dt) < 0) next(k); }
+  if (clip) k.k.play(clip, .3); k.b.rotation.y = k.yaw; RESTS.forEach((r, i) => { const w = r === k.pose ? 1 : 0; k.mix[i] += Math.sign(w - k.mix[i]) * Math.min(Math.abs(w - k.mix[i]), dt / .7); k.k.rest[i] = k.mix[i] * k.mix[i] * (3 - 2 * k.mix[i]); });
+  k.k.mixer.update(dt * rate); k.blink -= dt; if (k.blink < -.13) k.blink = rnd(3, 8); k.U.uEye.value = k !== open && (k.blink < 0 || k.pose === 'roll' && k.calm > 1.5) ? 4 : k.d.eye;   // 4 = closed
+  for (const t of k.st.userData.toys ?? []) t.rotation.z = Math.sin(now * 1.3 + k.g.position.y + t.position.x) * .12;
+}
+let open = null, now = 0;
+const BUILD = ['slim', 'mid', 'fat'], C = Object.keys(COATS), E = Object.keys(VISITOR_EYES).map(Number).sort((a, b) => (b === LEO_EYE) - (a === LEO_EYE) || a - b), EC = [...Object.keys(EYE_COLORS), 'odd'];
+const boughs = Array.from({ length: 12 }, (_, i) => { const b = branch(i); S.add(b); return b; });
+
+const at = { x: 0, y: 0, v: 0 }; let W, H, view, first = true, tab = 'cat'; const topY = () => spot(last()).y + 2.35, lowY = () => view * .5 - 1.15, span = () => document.body.scrollHeight - innerHeight;
+function fit() {
+  W = innerWidth; H = innerHeight; const a = W / H; view = Q.has('all') ? topY() + 4 : Math.max(8.2, (DECK + .15) / a); R.setSize(W, H, false); rt.setSize(Math.round(W * DPR), Math.round(H * DPR)); cam.aspect = a; PX.value = DPR * Math.max(.75, H / 900); quad.material.uniforms.uAsp.value = a;
+  document.body.style.height = H + Math.max(0, topY() - lowY()) * 120 + 'px'; $('#n').textContent = (n => `${n} cat${n === 1 ? '' : 's'}`)(tower.length - (open ? 1 : 0)); boughs.forEach(b => b.position.set(b.userData.side * Math.max(4.1, view * a * .5 - .5), 0, 1.1));
+}
+addEventListener('resize', fit); fit(); scrollTo(0, +(Q.get('at') ?? 0) * span());
+
+// ---------- making a cat ----------
+const eyeSvg = { 6: '<path d="M2 12.500q10-14 20 0q-10 12-20 0" fill="var(--e)"/><circle cx="11.500" cy="11.300" r="5.300" fill="#180c18"/><circle cx="9.700" cy="9.500" r="1.200" fill="#ffe9bd"/>', 1: '<path d="M3 13q9-11 18 0q-9 9-18 0" fill="var(--e)"/><circle cx="12" cy="12.6" r="3.6" fill="#180c18"/>', 3: '<path d="M3 11h18q-8 10-18 0" fill="var(--e)"/><path d="M8.4 11h7.200a3.600 3.600 0 0 1-7.200 0" fill="#180c18"/>', 5: '<ellipse cx="12" cy="13" rx="6" ry="6.800" fill="var(--e)"/><ellipse cx="12" cy="11.800" rx="6" ry="6.400" fill="#180c18"/>', 8: '<path d="M2 10l20-1q-7 11-20 1" fill="var(--e)"/><circle cx="8.500" cy="11.800" r="3" fill="#180c18"/>' };
+const head = x => `<path d="M4 20V4l5 4h6l5-4v16q-8 4-16 0" fill="currentColor" opacity=".35"/>${x}`, st = 'stroke="currentColor" stroke-width="1.800" stroke-linecap="round" fill="none"';
+const patSvg = { tabby: head(`<path d="M12 8v5M9 8.500l.600 3.500M15 8.500l-.600 3.500M4.500 14h4M4.500 17h4M19.500 14h-4M19.500 17h-4" ${st}/>`), solid: head(''), tuxedo: head('<path d="M12 12l5 9q-5 1.500-10 0z" fill="currentColor"/>'), calico: head('<path d="M4 4l5 4h3v6H4zM14 15h6v5l-5 1.400z" fill="currentColor"/>') };
+const perSvg = { bowl: `<path d="M3 9h18M4 9a8 8 0 0 0 16 0" ${st}/><path d="M7.500 11.500a5 5 0 0 0 2 3" ${st} opacity=".6"/>`, hammock: `<path d="M3 9h18" ${st}/><path d="M3 9q9 9 18 0" fill="currentColor"/>`, basket: `<path d="M3 8h18l-3 8H6z" ${st}/><path d="M8.500 8l1 8M15.500 8l-1 8M5 12h14" ${st} opacity=".6"/>`, shelf: `<path d="M3 9h18" ${st} stroke-width="3"/><path d="M17 10v5" ${st}/><circle cx="17" cy="17" r="2" fill="currentColor"/>` };
+const floSvg = { house: `<rect x="4" y="6" width="16" height="13" rx="2" ${st}/><circle cx="12" cy="13" r="3.500" fill="currentColor"/>`, tunnel: `<path d="M7 7h10M7 18h10" ${st}/><ellipse cx="7" cy="12.500" rx="3" ry="5.500" ${st}/><path d="M17 7a3 5.500 0 0 1 0 11" ${st}/>`, cabin: `<path d="M3 11.500L12 4l9 7.500M5.500 10v10h13V10" ${st}/><path d="M9 20v-4a3 3 0 0 1 6 0v4z" fill="currentColor"/>`, cushion: `<ellipse cx="12" cy="14" rx="9" ry="4.500" ${st}/><ellipse cx="12" cy="13" rx="4.500" ry="1.800" fill="currentColor"/>` };
+const body = w => `<ellipse cx="12" cy="16" rx="${w}" ry="${4.5 + w * .25}" fill="currentColor"/><path d="M8.500 10V3.500l2 1.800h3l2-1.800V10q-3.500 2.500-7 0" fill="currentColor"/>`, buiSvg = { slim: body(3.2), mid: body(5), fat: body(8.5) };
+const svg = x => `<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`, dot = b => `<span class="dot" style="background:${b}"></span>`, coatDot = { cheese: '#d9782b', mackerel: '#7a5738', black: '#231c2b', grey: '#8f8788', white: '#fdf0dd' }, eyeDot = { gold: '#eda53a', copper: '#cf6526', green: '#a9bd45', blue: '#5fa9d8', odd: 'linear-gradient(90deg,#5fa9d8 50%,#eda53a 50%)' };
+const SETS = { coat: C.map(v => [v, dot(coatDot[v]), { cheese: 'Orange', mackerel: 'Brown mackerel', black: 'Black', grey: 'Grey', white: 'White' }[v]]), pattern: PATTERNS.map(v => [v, svg(patSvg[v]), v]), eye: E.map(v => [v, svg(eyeSvg[v]), { 6: 'Big pupils, like Leo', 1: 'Round', 3: 'Sleepy', 5: 'Bean', 8: 'Side glance' }[v]]), eyeColor: EC.map(v => [v, dot(eyeDot[v]), { gold: 'Gold', copper: 'Copper', green: 'Yellow green', blue: 'Blue', odd: 'Odd eyes' }[v]]), build: BUILD.map(v => [v, svg(buiSvg[v]), { slim: 'Slim', mid: 'Medium', fat: 'Chubby' }[v]]), top: PERCHES.map(v => [v, svg(perSvg[v]), v]), mid: PERCHES.map(v => [v, svg(perSvg[v]), v]), floor: FLOORS.map(v => [v, svg(floSvg[v]), { house: 'box house', cabin: 'house with a roof' }[v] ?? v]) };
+all('.row').forEach(r => { const k = r.dataset.k; for (const [v, html, label] of SETS[k]) { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', label); b.title = label; b.innerHTML = html; b.dataset.v = v; b.onclick = () => { open.d[k] = v; if (r.classList.contains('named')) furnish(open, true); else if (k === 'build') open.k.build(v); else setCat(open.U, { [k]: v }); mark(); }; r.append(b); } });
+function mark() { all('.row').forEach(r => r.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(open.d[r.dataset.k]) === b.dataset.v))); $('#make').style.setProperty('--e', open.d.eyeColor === 'odd' ? eyeDot.blue : eyeDot[open.d.eyeColor]); }
+function show(t) { tab = t; all('#tabs button').forEach(b => b.setAttribute('aria-selected', b.dataset.t === t)); all('.pane').forEach(p => p.hidden = p.dataset.p !== t); if (open) open.turn = t === 'eyes' ? 0 : .3; }
+all('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
+const top = (i, f) => { const k = liveAt(i); if (k) furnish(k, f); };                                  // the storey under a new one gets a full post
+function start(t) {
+  say(''); scrollTo({ top: 0 }); tower.push({ id: -1, key: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''), d: Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k, pick(v)])) }); top(last() - 1, false);
+  open = seat(last()); open.b.position.x = open.st.userData.dx * .5; open.yaw = open.turn; open.drop = calm ? 1 : 0; $('#make').hidden = false; $('#add').hidden = true; document.body.classList.add('making'); show(t); mark(); fit();
+}
+function done() { open = null; document.body.classList.remove('making'); $('#make').hidden = true; $('#add').hidden = false; fit(); }
+function cancel() { leave(open); tower.pop(); top(last(), true); say(''); done(); scrollTo({ top: 0 }); }
+async function keep() {
+  const k = open, t = tower[k.i], stay = () => { k.wait = 2; k.look = k.yaw = Math.atan2(Math.sin(k.yaw), Math.cos(k.yaw)); done(); };
+  if (DEMO) { t.id = tower.length; stay(); return; }
+  const m = $('#make'), b = $('#ok'), word = b.textContent; m.inert = true; b.textContent = 'Leaving…'; say('');
+  try {
+    const r = await fetch('api/cats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: encode(t.d), key: t.key }), signal: AbortSignal.timeout(12000) });
+    if (r.status === 429) { say('Enough cats have moved in from your network today. Try again tomorrow.'); return; } if (!r.ok) throw 0;
+    const { id, cats: rows } = await r.json(), was = tower; tower = home(rows); const i = tower.findIndex(q => q.id === id);
+    for (const q of [...cats]) if (q !== k) { if (tower[q.i]?.id !== was[q.i].id) leave(q); else if (q.i === last() || q.i === was.length - 2) furnish(q, q.i === last()); }   // others may have moved in meanwhile
+    if (i !== k.i || i !== last()) { k.i = i; k.side = spot(i).side; k.g.position.y = spot(i).y; furnish(k, i === last()); k.b.position.x = k.st.userData.dx * .5; } remember(id); stay(); visit(i, 'auto');
+  } catch { say('Your cat could not be saved. Try again.'); } finally { m.inert = false; b.textContent = word; }
+}
+// scroll to a storey
+function visit(i, behavior = 'smooth') { const y = spot(i).y + 1.9, h = topY() - Math.min(lowY(), topY()); scrollTo({ top: h > 0 ? Math.min(1, Math.max(0, (topY() - y) / h)) * span() : 0, behavior: calm ? 'auto' : behavior }); }
+$('#add').onclick = () => { const i = mine ? tower.findIndex(t => t.id === mine) : -1; i > 0 ? visit(i) : start('cat'); }; $('#ok').onclick = keep; $('#no').onclick = cancel; if (Q.has('make')) start(Q.get('make') || 'cat');
+let drag = null; c.onpointerdown = e => { if (!open) return; drag = e.clientX; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (drag === null || !open) return; open.turn += (e.clientX - drag) * .010; open.yaw = open.turn; drag = e.clientX; }; c.onpointerup = c.onpointercancel = () => drag = null;
+
+// what the camera looks at: the tower while scrolling, the cat, its face or its storey while making
+function aim() {
+  if (!open) { const t = span() > 0 ? Math.min(1, scrollY / span()) : 1; return { x: 0, y: Q.has('all') ? view / 2 - 1.5 : topY() + (Math.min(lowY(), topY()) - topY()) * t, v: view }; }
+  const b = open.g.position.y, [x, y, w, h] = tab === 'eyes' ? [open.b.position.x + Math.sin(open.yaw) * .55, b + 1.20, 1.15, .95] : tab === 'cat' ? [open.b.position.x + Math.sin(open.yaw) * .1, b + .84, 2.3, 2.15] : [0, b + 2.05, DECK + .1, 4.9], p = $('#make').offsetHeight + 24, free = Math.max(120, H - p - 56), v = Math.max(h * H / free, w * H / W);
+  return { x, y: y - v * (p - 56) / 2 / H, v };
+}
+const clock = new THREE.Clock(); let drawn = 0;
+function frame(dt) {
+  now += dt; const g = aim(), k = first || calm ? 1 : 1 - Math.exp(-dt * (open ? 5 : 7)); first = false; for (const q of ['x', 'y', 'v']) at[q] += (g[q] - at[q]) * k;
+  const dist = at.v / 2 / Math.tan(cam.fov * Math.PI / 360), lo = at.y - at.v / 2 - STOREY - .5, hi = at.y + at.v / 2 + 1; cam.position.set(at.x, at.y + dist * .075, dist + .7); cam.lookAt(at.x, at.y, .7); cam.updateProjectionMatrix(); drawn = 0; tend(at.y, at.v);
+  for (const k of cats) { const v = k.g.position.y > lo && k.g.position.y < hi; k.g.visible = v; if (!v) continue; drawn++; if (!calm) live(k, dt); else { k.b.rotation.y = k === open ? k.turn : k.yaw; k.mix.forEach((m, i) => k.k.rest[i] = m); k.k.mixer.update(0); } if (k.drop < 1) k.drop = Math.min(1, k.drop + dt * 1.9); const e = 1 - (1 - k.drop) ** 3; if (k === open || k.drop < 1) k.b.position.y = .01 + (1 - e) * 1.4; }
+  floor.visible = lo < 1; boughs.forEach((b, i) => { const y = 8.5 + i * 7.1; b.position.y = y + 85.2 * Math.max(0, Math.round((at.y - y) / 85.2)); }); boughs.forEach(b => b.visible = b.position.y > lo - 1 && b.position.y < Math.min(hi + 1, topY() - 4)); const U = quad.material.uniforms; U.uAlt.value = Math.min(1, Math.max(0, (at.y - 3) / 40)); U.uY.value = at.y * .03; U.t.value = rt.texture; R.setRenderTarget(rt); R.clear(); R.render(S, cam); R.setRenderTarget(null); R.render(qs, qc);
+}
+R.setAnimationLoop(() => frame(Math.min(.05, clock.getDelta()))); window.__t = { R, cats, frame, live, spare, get tower() { return tower; }, get at() { return at; }, get drawn() { return drawn; } };
+</script></body></html>

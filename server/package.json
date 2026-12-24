@@ -1,0 +1,12 @@
+{
+  "name": "catscraper",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node build.mjs && wrangler dev",
+    "test": "node --test",
+    "deploy": "node build.mjs && wrangler deploy"
+  },
+  "devDependencies": { "wrangler": "4.139.0" }
+}

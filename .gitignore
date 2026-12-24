@@ -1,0 +1,14 @@
+# drawings, tests, plans and older versions, kept on this computer only
+archive/
+
+# made by Blender and Python along the way
+*.blend
+*.blend1
+__pycache__/
+
+node_modules/
+dist/
+.wrangler/
+.dev.vars
+.env*
+.DS_Store

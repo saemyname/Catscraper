@@ -1,0 +1,12 @@
+{
+  "name": "catscraper",
+  "main": "src/index.js",
+  "workers_dev": true,
+  "preview_urls": false,
+  "compatibility_date": "2026-06-01",
+  "assets": { "directory": "./dist", "run_worker_first": ["/api/*"] },
+  "durable_objects": { "bindings": [{ "name": "TOWER", "class_name": "Tower" }] },
+  "migrations": [{ "tag": "v1", "new_sqlite_classes": ["Tower"] }],
+  "send_metrics": false,
+  "dev": { "port": 8671 }
+}
