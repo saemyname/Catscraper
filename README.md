@@ -2,9 +2,9 @@
 
 **Live: https://catscraper.saemyname.workers.dev**
 
-[![A cat tower in front of a full moon. Kay and Leo sit on the two lowest storeys beside white houses with their names, and a white cat rests in a woven box above.](cover.jpg)](https://catscraper.saemyname.workers.dev)
+[![A cat tower in front of a full moon. Kay and Leo sit on the two lowest storeys beside white houses with their names, and a white cat walks past a woven box on storey 3.](cover.jpg)](https://catscraper.saemyname.workers.dev)
 
-One cat tower at night, built by everyone who visits. Make a cat, choose its storey, and leave it on top. Kay and Leo live at the bottom.
+One cat tower at night, built by everyone who visits. Make a cat, choose its storey, and leave it on top. Type a number to go straight to a storey. Any cat can be photographed as a poster or as four cuts. Kay and Leo live at the bottom.
 
 - `site/`: the page (three.js, no build step)
 - `server/`: a Cloudflare Worker that serves the page and keeps the cats

@@ -6,19 +6,25 @@
 canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block}
 h1{position:fixed;left:24px;top:22px;margin:0;font-size:22px;letter-spacing:-.01em}#n{position:fixed;right:24px;top:25px;font-variant-numeric:tabular-nums}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
-#add,#ok{background:var(--cream);color:var(--ink);border-radius:999px;padding:15px 26px}#add{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);white-space:nowrap}
-#make{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 20px));padding:14px;border-radius:26px;background:#241a2cf2;display:grid;gap:10px}[hidden]{display:none!important}
+#add,#ok,#save{background:var(--cream);color:var(--ink);border-radius:999px;padding:15px 26px}#bar{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}
+#yours,#shoot{background:#241a2cf2;border-radius:999px;padding:15px 22px}#shoot{padding:0;width:50px;height:50px;display:grid;place-items:center}#shoot svg{width:25px;height:25px}
+#photo{border:0;padding:16px;border-radius:26px;background:#241a2c;color:inherit;width:min(420px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}#photo[open]{display:grid;gap:12px}#photo::backdrop{background:#120d1cc0}#pic{display:block;width:100%;height:min(560px,calc(100dvh - 230px));object-fit:contain}
+#kinds{display:flex;gap:4px}#kinds button{flex:1;padding:12px 0;border-radius:14px;opacity:.65}#kinds [aria-checked=true]{opacity:1;background:#ffffff1c}#close{padding:15px 20px}#hint{margin:0;text-align:center}#hint:empty{display:none}
+#go{position:fixed;right:20px;top:54px;display:flex;align-items:center;margin:0;padding-left:16px;background:#241a2cf2;border-radius:999px}#go:focus-within{outline:3px solid var(--cream);outline-offset:2px}#go input{width:5.2ch;height:44px;padding:0 0 0 8px;border:0;outline:0;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}#go button{height:44px;padding:0 16px 0 8px;color:var(--amber)}body.making #go{display:none}body:not(.making) #say{top:112px}
+#make{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 20px));padding:14px;border-radius:26px;background:#241a2cf2;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}[hidden]{display:none!important}
 #tabs{display:flex;gap:4px}#tabs button{flex:1;padding:12px 0;border-radius:14px;opacity:.65}#tabs button[aria-selected=true]{opacity:1;background:#ffffff1c}
 .pane{display:grid;gap:8px;align-content:center;min-height:178px}.row{display:flex;gap:7px;justify-content:center}.row button{flex:1 1 0;max-width:80px;height:54px;border-radius:15px;display:grid;place-items:center;background:#ffffff12;padding:0}.row button[aria-checked=true]{background:var(--cream);color:var(--ink)}
 .row svg{width:38px;height:38px;display:block}.dot{width:28px;height:28px;border-radius:50%;border:2px solid #ffffff40}[aria-checked=true] .dot{border-color:var(--ink)}
 .row.named{justify-content:flex-start}.row.named span:first-child{flex:0 0 62px;align-self:center;opacity:.75}.end{display:flex;justify-content:space-between}#no{padding:15px 20px}body.making{overflow:hidden}body.making canvas{touch-action:none;cursor:grab}
 #say{position:fixed;left:50%;top:62px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 36px);background:#241a2cf2;padding:12px 18px;border-radius:16px;text-align:center}#say:empty{display:none}#make[inert]{opacity:.75}
-@media(max-width:480px){h1{left:18px;top:18px}#n{right:18px;top:21px}}
+@media(max-width:480px){#yours,#add{padding-left:17px;padding-right:17px}h1{left:18px;top:18px}#n{right:18px;top:21px}#go{right:14px;top:50px}}
+@media(max-width:350px){#bar{font-size:14px;gap:6px}#yours,#add{padding-left:13px;padding-right:13px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c" aria-label="A tall cat tower at night. Every cat was left by a visitor. Kay and Leo live at the bottom."></canvas>
-<h1>Catscraper</h1><div id="n"></div><div id="say" role="status"></div><button id="add">Add your cat</button>
+<h1>Catscraper</h1><div id="n"></div><form id="go" autocomplete="off" novalidate><label for="to">Storey</label><input id="to" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="go"><button>Go</button></form><div id="say" role="status"></div><div id="bar"><button id="yours" hidden>See your cat</button><button id="add">Add your cat</button><button id="shoot" aria-label="Take a picture" title="Take a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.800"/></svg></button></div>
+<dialog id="photo" aria-label="Picture"><div id="kinds" role="radiogroup" aria-label="Frame"><button role="radio" data-f="poster">Poster</button><button role="radio" data-f="cuts">Four cuts</button></div><img id="pic" alt=""><p id="hint" role="status"></p><div class="end"><button id="close">Close</button><button id="save">Save picture</button></div></dialog>
 <div id="make" hidden><div id="tabs" role="tablist"><button role="tab" data-t="cat">Cat</button><button role="tab" data-t="eyes">Eyes</button><button role="tab" data-t="tower">Tower</button></div>
 <div class="pane" data-p="cat"><div class="row" role="radiogroup" aria-label="Coat" data-k="coat"></div><div class="row" role="radiogroup" aria-label="Pattern" data-k="pattern"></div><div class="row" role="radiogroup" aria-label="Build" data-k="build"></div></div>
 <div class="pane" data-p="eyes"><div class="row" role="radiogroup" aria-label="Eye shape" data-k="eye"></div><div class="row" role="radiogroup" aria-label="Eye colour" data-k="eyeColor"></div></div>
@@ -30,6 +36,7 @@ import * as THREE from 'three';
 import { loadLeo, RESTS } from '../3D Models/leo/web/leo.js';
 import { grainLook, faceLook, setCat, COATS, PATTERNS, VISITOR_EYES, EYE_COLORS, LEO_EYE } from '../3D Models/leo/web/styles.js';
 import { FIELDS, encode, decode } from './code.js';
+import { SHOTS, poster, cuts } from './photo.js';
 import { PX, STOREY, DECK, FLOORS, PERCHES, storey, spot, ground, branch, sky } from './tower.js';
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s), all = s => document.querySelectorAll(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const R = new THREE.WebGLRenderer({ canvas: c, preserveDrawingBuffer: Q.has('shot') }), DPR = Math.min(devicePixelRatio, 2); R.setPixelRatio(DPR); R.setClearColor(0, 0); R.localClippingEnabled = true;
@@ -40,14 +47,15 @@ const pick = a => a[Math.random() * a.length | 0], SIZE = .74, PACE = .85, SPEED
 // ---------- who lives here: tower[0] is Kay, tower[1] is Leo, then every saved cat from the oldest up ----------
 const KAY = { id: 'kay', d: { coat: 'mackerel', pattern: 'tabby', eye: LEO_EYE, eyeColor: 'green', build: 'mid', top: 'hammock', mid: 'basket', floor: 'cabin', name: 'KAY' } };
 const LEO = { id: 'leo', d: { coat: 'cheese', pattern: 'tabby', eye: LEO_EYE, eyeColor: 'gold', build: 'mid', top: 'bowl', mid: 'shelf', floor: 'cabin', fluff: 1, name: 'LEO' } }, DEMO = Q.has('demo'), home = rows => [KAY, LEO, ...rows.map(([id, code]) => ({ id, d: decode(code) }))];
-let tower = [KAY, LEO], mine = 0, said; try { mine = +localStorage.getItem('catscraper') || 0; } catch {}
+const note = (k, v) => { try { return v === undefined ? localStorage.getItem(k) : localStorage.setItem(k, v); } catch { return null; } };
+let tower = [KAY, LEO], mine = (note('catscraper') ?? '').split(',').map(Number).filter(Boolean), said;   // mine = the cats left from this browser
 const say = (text, stay) => { clearTimeout(said); $('#say').textContent = text; if (text && !stay) said = setTimeout(() => say(''), 7000); };
-const remember = id => { mine = id; try { id ? localStorage.setItem('catscraper', id) : localStorage.removeItem('catscraper'); } catch {} $('#add').textContent = id ? 'See your cat' : 'Add your cat'; };
-if (DEMO) { mine = 0; tower = [KAY, LEO, ...Array.from({ length: Math.max(0, (+Q.get('demo') || 14) - 2) }, (_, i) => ({ id: i + 1, d: Object.fromEntries(Object.entries(FIELDS).map(([k, v], j) => [k, v[Math.floor(Math.abs(Math.sin((i + 1) * 12.9898 + j * 78.233) * 43758.5453) % 1 * v.length)]])) }))]; }
-else try { const r = await fetch('api/cats', { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; tower = home((await r.json()).cats); if (mine && !tower.some(t => t.id === mine)) mine = 0; } catch { say('The other cats could not be loaded. Reload to try again.', true); }
+const remember = ids => { mine = ids; note('catscraper', ids.join(',')); $('#yours').hidden = !ids.length; $('#yours').textContent = ids.length > 1 ? 'See your cats' : 'See your cat'; $('#add').textContent = ids.length ? 'Add another' : 'Add your cat'; };
+if (DEMO) { mine = []; tower = [KAY, LEO, ...Array.from({ length: Math.max(0, (+Q.get('demo') || 14) - 2) }, (_, i) => ({ id: i + 1, d: Object.fromEntries(Object.entries(FIELDS).map(([k, v], j) => [k, v[Math.floor(Math.abs(Math.sin((i + 1) * 12.9898 + j * 78.233) * 43758.5453) % 1 * v.length)]])) }))]; }
+else try { const r = await fetch('api/cats', { signal: AbortSignal.timeout(12000) }); if (!r.ok) throw 0; const got = await r.json(); tower = home(got.cats); mine = mine.filter(id => tower.some(t => t.id === id)); } catch { say('The other cats could not be loaded. Reload to try again.', true); }
 if (!DEMO) remember(mine);
 
-function furnish(k, top) { if (k.st) k.g.remove(k.st); k.st = storey(k.d, k.side, top); k.g.add(k.st); k.top = top; }
+function furnish(k, top) { if (k.st) { k.g.remove(k.st); k.st.userData.free?.(); } k.st = storey(k.d, k.side, top, k.i + 1); k.g.add(k.st); k.top = top; }
 const spare = [], liveAt = i => cats.find(k => k.i === i), last = () => tower.length - 1;
 function newCat() {
   const k = leo.make(14), g = new THREE.Group(), b = new THREE.Group(), U = grainLook(k, leo, new THREE.Vector3(.45, .75, -.5)); U.uPx = PX; faceLook(k, { nose: '#5a2430', whisk: '#ffdf9c', tuft: '#8a3f2a' }); const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e4), wall = clip.clone(); k.object.traverse(o => { if (o.isMesh) o.material.clippingPlanes = [clip, wall]; });
@@ -107,7 +115,7 @@ function live(k, dt) {
   k.k.mixer.update(dt * rate); k.blink -= dt; if (k.blink < -.13) k.blink = rnd(3, 8); k.U.uEye.value = k !== open && (k.blink < 0 || k.pose === 'roll' && k.calm > 1.5) ? 4 : k.d.eye;   // 4 = closed
   for (const t of k.st.userData.toys ?? []) t.rotation.z = Math.sin(now * 1.3 + k.g.position.y + t.position.x) * .12;
 }
-let open = null, now = 0;
+let open = null, now = 0, shown = 0;
 const BUILD = ['slim', 'mid', 'fat'], C = Object.keys(COATS), E = Object.keys(VISITOR_EYES).map(Number).sort((a, b) => (b === LEO_EYE) - (a === LEO_EYE) || a - b), EC = [...Object.keys(EYE_COLORS), 'odd'];
 const boughs = Array.from({ length: 12 }, (_, i) => { const b = branch(i); S.add(b); return b; });
 
@@ -125,7 +133,7 @@ const patSvg = { tabby: head(`<path d="M12 8v5M9 8.500l.600 3.500M15 8.500l-.600
 const perSvg = { bowl: `<path d="M3 9h18M4 9a8 8 0 0 0 16 0" ${st}/><path d="M7.500 11.500a5 5 0 0 0 2 3" ${st} opacity=".6"/>`, hammock: `<path d="M3 9h18" ${st}/><path d="M3 9q9 9 18 0" fill="currentColor"/>`, basket: `<path d="M3 8h18l-3 8H6z" ${st}/><path d="M8.500 8l1 8M15.500 8l-1 8M5 12h14" ${st} opacity=".6"/>`, shelf: `<path d="M3 9h18" ${st} stroke-width="3"/><path d="M17 10v5" ${st}/><circle cx="17" cy="17" r="2" fill="currentColor"/>` };
 const floSvg = { house: `<rect x="4" y="6" width="16" height="13" rx="2" ${st}/><circle cx="12" cy="13" r="3.500" fill="currentColor"/>`, tunnel: `<path d="M7 7h10M7 18h10" ${st}/><ellipse cx="7" cy="12.500" rx="3" ry="5.500" ${st}/><path d="M17 7a3 5.500 0 0 1 0 11" ${st}/>`, cabin: `<path d="M3 11.500L12 4l9 7.500M5.500 10v10h13V10" ${st}/><path d="M9 20v-4a3 3 0 0 1 6 0v4z" fill="currentColor"/>`, cushion: `<ellipse cx="12" cy="14" rx="9" ry="4.500" ${st}/><ellipse cx="12" cy="13" rx="4.500" ry="1.800" fill="currentColor"/>` };
 const body = w => `<ellipse cx="12" cy="16" rx="${w}" ry="${4.5 + w * .25}" fill="currentColor"/><path d="M8.500 10V3.500l2 1.800h3l2-1.800V10q-3.500 2.500-7 0" fill="currentColor"/>`, buiSvg = { slim: body(3.2), mid: body(5), fat: body(8.5) };
-const svg = x => `<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`, dot = b => `<span class="dot" style="background:${b}"></span>`, coatDot = { cheese: '#d9782b', mackerel: '#7a5738', black: '#231c2b', grey: '#8f8788', white: '#fdf0dd' }, eyeDot = { gold: '#eda53a', copper: '#cf6526', green: '#a9bd45', blue: '#5fa9d8', odd: 'linear-gradient(90deg,#5fa9d8 50%,#eda53a 50%)' };
+const svg = x => `<svg viewBox="0 0 24 24" aria-hidden="true">${x}</svg>`, dot = b => `<span class="dot" style="background:${b}"></span>`, coatDot = { cheese: '#d9782b', mackerel: '#6b4337', black: '#231c2b', grey: '#8f8788', white: '#fdf0dd' }, eyeDot = { gold: '#eda53a', copper: '#cf6526', green: '#a9bd45', blue: '#5fa9d8', odd: 'linear-gradient(90deg,#5fa9d8 50%,#eda53a 50%)' };
 const SETS = { coat: C.map(v => [v, dot(coatDot[v]), { cheese: 'Orange', mackerel: 'Brown mackerel', black: 'Black', grey: 'Grey', white: 'White' }[v]]), pattern: PATTERNS.map(v => [v, svg(patSvg[v]), v]), eye: E.map(v => [v, svg(eyeSvg[v]), { 6: 'Big pupils, like Leo', 1: 'Round', 3: 'Sleepy', 5: 'Bean', 8: 'Side glance' }[v]]), eyeColor: EC.map(v => [v, dot(eyeDot[v]), { gold: 'Gold', copper: 'Copper', green: 'Yellow green', blue: 'Blue', odd: 'Odd eyes' }[v]]), build: BUILD.map(v => [v, svg(buiSvg[v]), { slim: 'Slim', mid: 'Medium', fat: 'Chubby' }[v]]), top: PERCHES.map(v => [v, svg(perSvg[v]), v]), mid: PERCHES.map(v => [v, svg(perSvg[v]), v]), floor: FLOORS.map(v => [v, svg(floSvg[v]), { house: 'box house', cabin: 'house with a roof' }[v] ?? v]) };
 all('.row').forEach(r => { const k = r.dataset.k; for (const [v, html, label] of SETS[k]) { const b = document.createElement('button'); b.setAttribute('role', 'radio'); b.setAttribute('aria-label', label); b.title = label; b.innerHTML = html; b.dataset.v = v; b.onclick = () => { open.d[k] = v; if (r.classList.contains('named')) furnish(open, true); else if (k === 'build') open.k.build(v); else setCat(open.U, { [k]: v }); mark(); }; r.append(b); } });
 function mark() { all('.row').forEach(r => r.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(open.d[r.dataset.k]) === b.dataset.v))); $('#make').style.setProperty('--e', open.d.eyeColor === 'odd' ? eyeDot.blue : eyeDot[open.d.eyeColor]); }
@@ -134,9 +142,9 @@ all('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
 const top = (i, f) => { const k = liveAt(i); if (k) furnish(k, f); };                                  // the storey under a new one gets a full post
 function start(t) {
   say(''); scrollTo({ top: 0 }); tower.push({ id: -1, key: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''), d: Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k, pick(v)])) }); top(last() - 1, false);
-  open = seat(last()); open.b.position.x = open.st.userData.dx * .5; open.yaw = open.turn; open.drop = calm ? 1 : 0; $('#make').hidden = false; $('#add').hidden = true; document.body.classList.add('making'); show(t); mark(); fit();
+  open = seat(last()); open.b.position.x = open.st.userData.dx * .5; open.yaw = open.turn; open.drop = calm ? 1 : 0; $('#make').hidden = false; $('#bar').hidden = true; document.body.classList.add('making'); show(t); mark(); fit();
 }
-function done() { open = null; document.body.classList.remove('making'); $('#make').hidden = true; $('#add').hidden = false; fit(); }
+function done() { open = null; document.body.classList.remove('making'); $('#make').hidden = true; $('#bar').hidden = false; fit(); }
 function cancel() { leave(open); tower.pop(); top(last(), true); say(''); done(); scrollTo({ top: 0 }); }
 async function keep() {
   const k = open, t = tower[k.i], stay = () => { k.wait = 2; k.look = k.yaw = Math.atan2(Math.sin(k.yaw), Math.cos(k.yaw)); done(); };
@@ -147,12 +155,20 @@ async function keep() {
     if (r.status === 429) { say('Enough cats have moved in from your network today. Try again tomorrow.'); return; } if (!r.ok) throw 0;
     const { id, cats: rows } = await r.json(), was = tower; tower = home(rows); const i = tower.findIndex(q => q.id === id);
     for (const q of [...cats]) if (q !== k) { if (tower[q.i]?.id !== was[q.i].id) leave(q); else if (q.i === last() || q.i === was.length - 2) furnish(q, q.i === last()); }   // others may have moved in meanwhile
-    if (i !== k.i || i !== last()) { k.i = i; k.side = spot(i).side; k.g.position.y = spot(i).y; furnish(k, i === last()); k.b.position.x = k.st.userData.dx * .5; } remember(id); stay(); visit(i, 'auto');
+    if (i !== k.i || i !== last()) { k.i = i; k.side = spot(i).side; k.g.position.y = spot(i).y; furnish(k, i === last()); k.b.position.x = k.st.userData.dx * .5; } shown = 0; remember([...mine.filter(m => m !== id && tower.some(q => q.id === m)), id]); stay(); visit(i, 'auto');
   } catch { say('Your cat could not be saved. Try again.'); } finally { m.inert = false; b.textContent = word; }
 }
 // scroll to a storey
 function visit(i, behavior = 'smooth') { const y = spot(i).y + 1.9, h = topY() - Math.min(lowY(), topY()); scrollTo({ top: h > 0 ? Math.min(1, Math.max(0, (topY() - y) / h)) * span() : 0, behavior: calm ? 'auto' : behavior }); }
-$('#add').onclick = () => { const i = mine ? tower.findIndex(t => t.id === mine) : -1; i > 0 ? visit(i) : start('cat'); }; $('#ok').onclick = keep; $('#no').onclick = cancel; if (Q.has('make')) start(Q.get('make') || 'cat');
+// the storey in the middle of the view; Kay's when scrolled all the way down
+function here() { const y = aim().y; return y < lowY() + .3 ? 0 : Math.min(last(), Math.max(0, Math.round((y - 1.9 - spot(0).y) / STOREY))); }
+// go to a storey by its number. While nobody types, the field shows the storey in view
+const to = $('#to'); let typing = false;
+function count() { const n = String(here() + 1); if (!typing && to.value !== n) to.value = n; }
+to.onfocus = () => { typing = true; to.select(); }; to.onblur = () => setTimeout(() => typing = document.activeElement === to, 400); to.oninput = () => to.value = to.value.replace(/\D/g, '');
+$('#go').onsubmit = e => { e.preventDefault(); const n = parseInt(to.value, 10), all = tower.length; if (Number.isNaN(n)) { to.focus(); return; } typing = false; document.activeElement.blur(); if (n < 1 || n > all) say(`The tower has ${all} storeys.`); else say(''); visit(Math.min(all, Math.max(1, n)) - 1); };
+$('#yours').onclick = () => { const id = mine.at(-1 - shown++ % mine.length); visit(tower.findIndex(t => t.id === id)); };   // the newest first, then the others in turn
+$('#add').onclick = () => start('cat'); $('#ok').onclick = keep; $('#no').onclick = cancel; if (Q.has('make')) start(Q.get('make') || 'cat');
 let drag = null; c.onpointerdown = e => { if (!open) return; drag = e.clientX; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (drag === null || !open) return; open.turn += (e.clientX - drag) * .010; open.yaw = open.turn; drag = e.clientX; }; c.onpointerup = c.onpointercancel = () => drag = null;
 
 // what the camera looks at: the tower while scrolling, the cat, its face or its storey while making
@@ -164,9 +180,44 @@ function aim() {
 const clock = new THREE.Clock(); let drawn = 0;
 function frame(dt) {
   now += dt; const g = aim(), k = first || calm ? 1 : 1 - Math.exp(-dt * (open ? 5 : 7)); first = false; for (const q of ['x', 'y', 'v']) at[q] += (g[q] - at[q]) * k;
-  const dist = at.v / 2 / Math.tan(cam.fov * Math.PI / 360), lo = at.y - at.v / 2 - STOREY - .5, hi = at.y + at.v / 2 + 1; cam.position.set(at.x, at.y + dist * .075, dist + .7); cam.lookAt(at.x, at.y, .7); cam.updateProjectionMatrix(); drawn = 0; tend(at.y, at.v);
-  for (const k of cats) { const v = k.g.position.y > lo && k.g.position.y < hi; k.g.visible = v; if (!v) continue; drawn++; if (!calm) live(k, dt); else { k.b.rotation.y = k === open ? k.turn : k.yaw; k.mix.forEach((m, i) => k.k.rest[i] = m); k.k.mixer.update(0); } if (k.drop < 1) k.drop = Math.min(1, k.drop + dt * 1.9); const e = 1 - (1 - k.drop) ** 3; if (k === open || k.drop < 1) k.b.position.y = .01 + (1 - e) * 1.4; }
-  floor.visible = lo < 1; boughs.forEach((b, i) => { const y = 8.5 + i * 7.1; b.position.y = y + 85.2 * Math.max(0, Math.round((at.y - y) / 85.2)); }); boughs.forEach(b => b.visible = b.position.y > lo - 1 && b.position.y < Math.min(hi + 1, topY() - 4)); const U = quad.material.uniforms; U.uAlt.value = Math.min(1, Math.max(0, (at.y - 3) / 40)); U.uY.value = at.y * .03; U.t.value = rt.texture; R.setRenderTarget(rt); R.clear(); R.render(S, cam); R.setRenderTarget(null); R.render(qs, qc);
+  look(dt); paint(); if (!open) count();
 }
-R.setAnimationLoop(() => frame(Math.min(.05, clock.getDelta()))); window.__t = { R, cats, frame, live, spare, get tower() { return tower; }, get at() { return at; }, get drawn() { return drawn; } };
+// everything seen from `at`. dt = undefined: a still picture, nobody moves
+function look(dt) {
+  const dist = at.v / 2 / Math.tan(cam.fov * Math.PI / 360), lo = at.y - at.v / 2 - STOREY - .5, hi = at.y + at.v / 2 + 1; cam.position.set(at.x, at.y + dist * .075, dist + .7); cam.lookAt(at.x, at.y, .7); cam.updateProjectionMatrix(); drawn = 0; tend(at.y, at.v);
+  for (const k of cats) { const v = k.g.position.y > lo && k.g.position.y < hi; k.g.visible = v; if (!v || dt === undefined) continue; drawn++; if (!calm) live(k, dt); else { k.b.rotation.y = k === open ? k.turn : k.yaw; k.mix.forEach((m, i) => k.k.rest[i] = m); k.k.mixer.update(0); } if (k.drop < 1) k.drop = Math.min(1, k.drop + dt * 1.9); const e = 1 - (1 - k.drop) ** 3; if (k === open || k.drop < 1) k.b.position.y = .01 + (1 - e) * 1.4; }
+  floor.visible = lo < 1; boughs.forEach((b, i) => { const y = 8.5 + i * 7.1; b.position.y = y + 85.2 * Math.max(0, Math.round((at.y - y) / 85.2)); }); boughs.forEach(b => b.visible = b.position.y > lo - 1 && b.position.y < Math.min(hi + 1, topY() - 4)); }
+function paint() {
+  const U = quad.material.uniforms; U.uAlt.value = Math.min(1, Math.max(0, (at.y - 3) / 40)); U.uY.value = at.y * .03; U.t.value = rt.texture; R.setRenderTarget(rt); R.clear(); R.render(S, cam); R.setRenderTarget(null); R.render(qs, qc);
+}
+// ---------- pictures ----------
+// The pictures are drawn apart from the screen, always the same size. A stand-in cat poses, so the real one is not disturbed
+function pictures(i) {
+  const s = spot(i), real = liveAt(i), k = spare.pop() ?? newCat(), d = tower[i].d, was = { ...at }, y0 = s.y; Object.assign(k, { i, d, side: s.side }); k.g.position.y = y0; k.k.build(d.build); setCat(k.U, { fluff: 0, ...d }); shut(k); k.wall.normal.set(0, 1, 0); k.wall.constant = 1e4; furnish(k, i === last());
+  const P = k.st.userData.places, fx = -k.side * .55;
+  const pose = (r, x, y, z, a) => { k.k.play(r, 0); RESTS.forEach((q, j) => k.k.rest[j] = +(q === r)); k.k.mixer.setTime(1); k.b.position.set(x, y, z); k.b.rotation.y = a; k.U.uEye.value = r === 'roll' ? 4 : d.eye; };
+  const snap = ([w, h], x, y, v) => { if (rt.width !== w || rt.height !== h) { R.setPixelRatio(1); R.setSize(w, h, false); rt.setSize(w, h); } cam.aspect = quad.material.uniforms.uAsp.value = w / h; PX.value = Math.max(1.6, h / 900); Object.assign(at, { x, y, v }); look(); if (real) real.g.visible = false; k.g.visible = true; paint(); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(R.domElement, 0, 0); return c; };
+  try {
+    S.add(k.g); pose('sit', fx, 0, FRONT, .05); const big = snap(SHOTS.poster, 0, Math.max(2.2, y0 - 1), 11.2), four = [snap(SHOTS.cut, fx, y0 + 1.22, 1.75)];
+    k.b.rotation.y = .35; four.push(snap(SHOTS.cut, fx, y0 + .82, 2.6)); pose('loaf', P.mid.x, P.mid.y, P.mid.z, -.2); four.push(snap(SHOTS.cut, P.mid.x, y0 + Math.max(2.15, P.mid.y + .45), 2.5)); pose('roll', P.top.x, P.top.y, P.top.z, .2); four.push(snap(SHOTS.cut, P.top.x, y0 + Math.max(3.3, P.top.y + .15), 2.5));
+    return { big, four };
+  } finally { S.remove(k.g); spare.push(k); R.setPixelRatio(DPR); fit(); Object.assign(at, was); frame(0); }
+}
+let pics = null, kind = 'poster'; const touch = matchMedia('(pointer: coarse)').matches, name = i => tower[i].d.name ? tower[i].d.name[0] + tower[i].d.name.slice(1).toLowerCase() : 'Storey ' + (i + 1);
+function frameIt(f) { kind = f; all('#kinds button').forEach(b => b.setAttribute('aria-checked', b.dataset.f === f)); $('#hint').textContent = ''; if (pics) { $('#pic').src = pics[f].url; $('#pic').alt = f === 'poster' ? `${pics.title} on the cat tower, as a poster` : `${pics.title} in four poses`; } }
+all('#kinds button').forEach(b => b.onclick = () => frameIt(b.dataset.f));
+$('#shoot').onclick = async () => {
+  const b = $('#shoot'); b.disabled = true; const i = here();
+  try {
+    const { big, four } = pictures(i), t = new Date(), date = [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, '0')).join('.'), title = name(i), got = await Promise.all([poster(big, title, date), cuts(four, title, date)]); pics = { title };
+    ['poster', 'cuts'].forEach((f, j) => { const file = new File([got[j]], `catscraper-${title.toLowerCase().replace(' ', '-')}-${f}.jpg`, { type: 'image/jpeg' }); pics[f] = { file, url: URL.createObjectURL(file) }; });
+    $('#save').textContent = touch && navigator.canShare?.({ files: [pics.poster.file] }) ? 'Save or share' : 'Save picture'; frameIt(kind); $('#photo').showModal();
+  } catch (e) { console.error(e); say('The picture could not be taken. Try again.'); } finally { b.disabled = false; }
+};
+$('#save').onclick = async () => {
+  const { file, url } = pics[kind], load = () => { const a = document.createElement('a'); a.href = url; a.download = file.name; a.click(); $('#hint').textContent = 'Saved to your downloads.'; };
+  if (!touch || !navigator.canShare?.({ files: [file] })) return load(); try { await navigator.share({ files: [file] }); } catch (e) { if (e.name !== 'AbortError') load(); }
+};
+$('#close').onclick = () => $('#photo').close(); $('#photo').onclick = e => { if (e.target === e.currentTarget) e.currentTarget.close(); }; $('#photo').onclose = () => { for (const f of ['poster', 'cuts']) URL.revokeObjectURL(pics[f].url); pics = null; $('#pic').removeAttribute('src'); };
+R.setAnimationLoop(() => frame(Math.min(.05, clock.getDelta()))); window.__t = { pictures, R, cats, frame, live, spare, get tower() { return tower; }, get at() { return at; }, get drawn() { return drawn; } };
 </script></body></html>

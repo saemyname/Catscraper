@@ -119,28 +119,29 @@ const EYE = `
     if (k == 8) { o = vec4(am, grit(min(lids(p, .46, .40), .24 - p.x * .22 - p.y), g)); o.rgb = mix(o.rgb, P, grit(.33 - length(p - vec2(-.36, -.02)), g)); }
     return o; }`;
 
-// [shade, lit, stripe in shade, stripe lit], linear colour
+// [shade, lit, stripe in shade, stripe lit, and if not the usual: belly in shade, belly lit], linear colour
 export const COATS = {
-  cheese: [[.105, .026, .022], [.72, .185, .020], [.022, .009, .024], [.17, .030, .018]],
-  mackerel: [[.050, .027, .026], [.30, .145, .060], [.012, .007, .018], [.050, .022, .020]],
+  cheese: [[.105, .026, .022], [.72, .185, .020], [.066, .015, .016], [.42, .080, .010]],
+  mackerel: [[.062, .027, .023], [.120, .050, .040], [.006, .004, .006], [.012, .008, .010], [.170, .095, .075], [.70, .40, .25]],
   black: [[.013, .009, .022], [.085, .045, .062], [.008, .006, .016], [.045, .024, .038]],
   grey: [[.066, .055, .066], [.32, .265, .265], [.024, .018, .030], [.100, .078, .086]],
   white: [[.46, .37, .40], [1., .82, .60], [.33, .25, .29], [.78, .58, .42]]
 };
+const BELLY = [[.150, .070, .075], [.74, .36, .19]], paints = c => COATS[c].length > 4 ? COATS[c] : [...COATS[c], ...BELLY];
 export const PATTERNS = ['tabby', 'solid', 'tuxedo', 'calico'];
 export function setCat(U, { coat, pattern, eye, eyeColor, fluff }) {
   if (fluff !== undefined) U.uFluff.value = fluff;
   if (eyeColor) [eyeColor === 'odd' ? 'blue' : eyeColor, eyeColor === 'odd' ? 'gold' : eyeColor].forEach((n, i) => EYE_COLORS[n].forEach((c, j) => U['uE' + i + j].value.set(...c)));
-  if (coat) COATS[coat].forEach((c, i) => U['uC' + i].value.set(...c)); if (pattern) U.uPat.value = PATTERNS.indexOf(pattern); if (eye) U.uEye.value = eye; }
+  if (coat) paints(coat).forEach((c, i) => U['uC' + i].value.set(...c)); if (pattern) U.uPat.value = PATTERNS.indexOf(pattern); if (eye) U.uEye.value = eye; }
 
 export function grainLook(cat, leo, L, eye = LEO_EYE) {
-  const U = { uL: { value: L }, uPx: { value: 1 }, uEye: { value: eye }, uPat: { value: 0 }, uFluff: { value: 0 }, ...Object.fromEntries([0, 1].flatMap(i => EYE_COLORS.gold.map((c, j) => ['uE' + i + j, { value: new THREE.Vector3(...c) }]))), ...Object.fromEntries(COATS.cheese.map((c, i) => ['uC' + i, { value: new THREE.Vector3(...c) }])) }, look = { key: '-grain', uniforms: U, pars: `uniform vec3 uL; uniform float uPx; uniform int uEye, uPat; uniform vec3 uC0, uC1, uC2, uC3, uE00, uE01, uE02, uE10, uE11, uE12; ${NOISE} ${EYE}`, glsl: `
+  const U = { uL: { value: L }, uPx: { value: 1 }, uEye: { value: eye }, uPat: { value: 0 }, uFluff: { value: 0 }, ...Object.fromEntries([0, 1].flatMap(i => EYE_COLORS.gold.map((c, j) => ['uE' + i + j, { value: new THREE.Vector3(...c) }]))), ...Object.fromEntries(paints('cheese').map((c, i) => ['uC' + i, { value: new THREE.Vector3(...c) }])) }, look = { key: '-grain', uniforms: U, pars: `uniform vec3 uL; uniform float uPx; uniform int uEye, uPat; uniform vec3 uC0, uC1, uC2, uC3, uC4, uC5, uE00, uE01, uE02, uE10, uE11, uE12; ${NOISE} ${EYE}`, glsl: `
     { vec3 c = texture2D(map, vMapUv).rgb, V = normalize(vViewPosition), l = normalize(mat3(viewMatrix) * uL); float f = max(dot(normal, V), 0.);
       vec2 q = gl_FragCoord.xy / uPx; float g = h21(floor(q * 1.15)) * .6 + vn(q * .75) * .4 - .5;
       float white = smoothstep(.45, .75, c.b / max(c.r, .01)), dark = 1. - smoothstep(.24, .31, c.g / max(c.r, .01));
       if (uPat > 0) dark = 0.; if (uPat == 1) white = 0.;
       if (uPat == 3) { float a = vn(vRest.xy * 2.6 + vRest.z * 2.1 + 3.) + g * .10, b = vn(vRest.zy * 3.1 + vRest.x * 1.7 + 11.) + g * .10; white = max(white, smoothstep(.54, .60, a)); dark = smoothstep(.55, .61, b) * (1. - white); }
-      vec3 night = mix(mix(uC0, uC2, dark), max(uC0, vec3(.150, .070, .075)), white), ember = mix(mix(uC1, uC3, dark), max(uC1, vec3(.74, .36, .19)), white);
+      vec3 night = mix(mix(uC0, uC2, dark), max(uC0, uC4), white), ember = mix(mix(uC1, uC3, dark), max(uC1, uC5), white);
       float t = dot(normal, l) * .5 + .5 + g * .55; vec3 o = mix(night, ember, smoothstep(.42, .98, t) * mix(.5, 1., vAO));
       float e = 1. - f + g * .42; float rim = smoothstep(.60, .92, e) * smoothstep(-.55, .25, normal.y + .25); o = mix(o, vec3(1., .56, .17), rim); o = mix(o, vec3(1., .84, .50), smoothstep(.86, 1.05, e) * rim);
       outgoingLight = o * mix(.8, 1.05, vH);

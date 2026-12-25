@@ -28,6 +28,11 @@ const signs = {}, SIGN = name => signs[name] ??= (() => { const c = document.cre
   return new THREE.ShaderMaterial({ uniforms: { uT: { value: t }, uPx: PX }, vertexShader: `varying vec2 vU; void main(){ vU = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.); }`,
     fragmentShader: `uniform sampler2D uT; uniform float uPx; varying vec2 vU; ${NOISE} void main(){ vec2 q = gl_FragCoord.xy / uPx; float g = h21(floor(q * 1.15)) * .6 + vn(q * .75) * .4 - .5; gl_FragColor = vec4(mix(vec3(.105, .045, .040), vec3(1., .80, .46), smoothstep(.35, .65, texture2D(uT, vU).r)) * (1. + g * .22), 1.); }` }); })();
 
+// the storey number, painted on the rope: same light and winding as the post, a little worn
+const NUMBER = n => { const c = document.createElement('canvas'); c.width = 256; c.height = 200; const x = c.getContext('2d'), font = s => x.font = `800 ${s}px ui-rounded, "SF Pro Rounded", "Arial Rounded MT Bold", system-ui, sans-serif`; font(150); font(Math.min(150, 150 * 196 / x.measureText(n).width)); x.textAlign = 'center'; x.textBaseline = 'middle'; x.fillStyle = '#fff'; x.fillText(n, 128, 108); const t = new THREE.CanvasTexture(c); t.anisotropy = 8;
+  return new THREE.ShaderMaterial({ uniforms: { uT: { value: t }, uPx: PX }, vertexShader: `varying vec2 vU; varying vec3 vO; void main(){ vU = uv; vec4 w = modelMatrix * vec4(position, 1.); vO = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+    fragmentShader: `uniform sampler2D uT; uniform float uPx; varying vec2 vU; varying vec3 vO; ${NOISE} void main(){ vec2 q = gl_FragCoord.xy / uPx; float g = h21(floor(q * 1.15)) * .6 + vn(q * .75) * .4 - .5; if (texture2D(uT, vU).a < .5 + g * .35) discard; float s = fract(vO.y * 15. + vO.x * 1.6); gl_FragColor = vec4(vec3(.80, .52, .30) * (1. + g * .5) * (1. - .55 * smoothstep(.62, .92, s + g * .3)), 1.); }` }); };
+
 // clear acrylic: faint in the middle, bright where it curves away
 const CLEAR = new THREE.ShaderMaterial({ side: THREE.DoubleSide, transparent: true, premultipliedAlpha: true, depthWrite: false, uniforms: { uL: { value: L }, uPx: PX },
   vertexShader: `varying vec3 vN, vV; varying float vY; void main(){ vec4 p = modelViewMatrix * vec4(position, 1.); vN = normalMatrix * normal; vV = -p.xyz; vY = position.y; gl_Position = projectionMatrix * p; }`,
@@ -43,16 +48,17 @@ const arch = () => { const s = new THREE.Shape(); s.moveTo(-.45, .01); s.lineTo(
 const G = {
   deck: round(2.45, 1.7, .22), rug: round(2.18, 1.44, .03, .015), post: rope(.26, STOREY - .2), last: rope(.26, 4.05), collar: new THREE.CylinderGeometry(.33, .33, .11, 40), cap: round(.42, .42, .13), arm: new THREE.CylinderGeometry(.06, .06, 1, 14),
   bowl: dish(.82, .68), rim: new THREE.TorusGeometry(.82, .035, 12, 64).rotateX(Math.PI / 2), sling: sack(.80, .47, .27), hoop: new THREE.TorusGeometry(.81, .055, 12, 64).rotateX(Math.PI / 2), basket: new THREE.LatheGeometry([[0, -.24], [.46, -.24], [.68, -.15], [.80, .10], [.84, .18], [.78, .19], [.73, .10], [.60, -.08], [.4, -.12], [0, -.12]].map(p => new THREE.Vector2(...p)), 56), shelf: round(.86, .66, .12, .05),
-  cube: new RoundedBoxGeometry(1.40, 1.16, 1.0, 4, .10), hole: new THREE.CircleGeometry(.47, 48), barrel: new THREE.CylinderGeometry(.56, .56, 1.0, 48, 1, true).rotateX(Math.PI / 2), ring: new THREE.TorusGeometry(.56, .055, 12, 56), back: new THREE.CircleGeometry(.55, 48), walls: walls(), roof: new RoundedBoxGeometry(1.08, .11, 1.24, 3, .05), arch: arch(), board: new RoundedBoxGeometry(.62, .27, .05, 3, .024), face: new THREE.PlaneGeometry(.58, .236), trim: new THREE.TorusGeometry(.45, .035, 10, 40, Math.PI), bed: new THREE.TorusGeometry(.56, .17, 18, 56).rotateX(Math.PI / 2), pad: new THREE.CylinderGeometry(.52, .52, .10, 48), string: new THREE.CylinderGeometry(.011, .011, .7, 6), pom: new THREE.SphereGeometry(.12, 24, 16)
+  cube: new RoundedBoxGeometry(1.40, 1.16, 1.0, 4, .10), hole: new THREE.CircleGeometry(.47, 48), barrel: new THREE.CylinderGeometry(.56, .56, 1.0, 48, 1, true).rotateX(Math.PI / 2), ring: new THREE.TorusGeometry(.56, .055, 12, 56), back: new THREE.CircleGeometry(.55, 48), walls: walls(), roof: new RoundedBoxGeometry(1.08, .11, 1.24, 3, .05), arch: arch(), band: new THREE.CylinderGeometry(.268, .268, .42, 24, 1, true, -1, 2), board: new RoundedBoxGeometry(.62, .27, .05, 3, .024), face: new THREE.PlaneGeometry(.58, .236), trim: new THREE.TorusGeometry(.45, .035, 10, 40, Math.PI), bed: new THREE.TorusGeometry(.56, .17, 18, 56).rotateX(Math.PI / 2), pad: new THREE.CylinderGeometry(.52, .52, .10, 48), string: new THREE.CylinderGeometry(.011, .011, .7, 6), pom: new THREE.SphereGeometry(.12, 24, 16)
 };
 const put = (g, m, x = 0, y = 0, z = 0, rx = 0, ry = 0, rz = 0) => { const o = new THREE.Mesh(g, m); o.position.set(x, y, z); o.rotation.set(rx, ry, rz); return o; };
 const X = new THREE.Vector3(0, 1, 0);
 function arm(g, sx, y, gap) { const a = new THREE.Vector3(0, y, POST_Z), b = new THREE.Vector3(sx * PX_, y, PZ), d = b.clone().sub(a), n = d.length() - gap, o = new THREE.Mesh(G.arm, WOOD); d.normalize(); o.quaternion.setFromUnitVectors(X, d); o.scale.y = n; o.position.copy(a).addScaledVector(d, n / 2); g.add(o); }
 
-// d = { top, mid, floor }, side = -1 or 1 mirrors it, top = nothing stands on this storey yet. places = where a cat can lie
-export function storey(d, side, top) {
+// d = { top, mid, floor }, side = -1 or 1 mirrors it, top = nothing stands on this storey yet, no = its number (named cats have a sign instead). places = where a cat can lie
+export function storey(d, side, top, no) {
   const g = new THREE.Group(), places = g.userData.places = {}, dx = side * .22; g.userData.dx = dx;
   g.add(put(G.deck, WOOD, dx, -.02, .05), put(G.rug, PLUSH, dx, 0, .05), put(top ? G.last : G.post, ROPE, 0, (top ? 4.05 : STOREY - .2) / 2, POST_Z), put(G.collar, WOOD, 0, .05, POST_Z)); if (top) g.add(put(G.cap, WOOD, 0, 4.17, POST_Z));
+  if (no && !d.name) { const m = NUMBER(no); g.add(put(G.band, m, 0, 2.72, POST_Z)); g.userData.free = () => { m.uniforms.uT.value.dispose(); m.dispose(); }; }
   for (const [slot, s] of [['mid', -side], ['top', side]]) {
     const kind = d[slot], y = LEVEL[slot], p = new THREE.Group(); p.position.set(s * PX_, y, PZ); g.add(p); places[slot] = { x: s * PX_, y: y + SINK[kind], z: PZ, kind };
     if (kind === 'bowl') { const b = put(G.bowl, CLEAR); b.renderOrder = 5; p.add(b, put(G.rim, WOOD)); arm(g, s, y, .82); }
