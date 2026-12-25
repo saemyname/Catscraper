@@ -4,26 +4,26 @@
 :root{--ink:#241a2c;--cream:#ffe9bd;--amber:#f0a23a}
 *{box-sizing:border-box}html{background:#171427;scrollbar-width:none}html::-webkit-scrollbar{display:none}body{margin:0;color:var(--cream);font:600 16px/1.2 ui-rounded,"SF Pro Rounded",system-ui,sans-serif}
 canvas{position:fixed;inset:0;width:100vw;height:100dvh;display:block}
-h1{position:fixed;left:24px;top:22px;margin:0;font-size:22px;letter-spacing:-.01em}#n{position:fixed;right:24px;top:25px;font-variant-numeric:tabular-nums}
+h1{position:fixed;left:24px;top:22px;margin:0;font-size:22px;letter-spacing:-.01em}
 button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button:focus-visible{outline:3px solid var(--cream);outline-offset:3px}
 #add,#ok,#save{background:var(--cream);color:var(--ink);border-radius:999px;padding:15px 26px}#bar{position:fixed;left:50%;bottom:max(26px,env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:8px;white-space:nowrap}
 #yours,#shoot{background:#241a2cf2;border-radius:999px;padding:15px 22px}#shoot{padding:0;width:50px;height:50px;display:grid;place-items:center}#shoot svg{width:25px;height:25px}
 #photo{border:0;padding:16px;border-radius:26px;background:#241a2c;color:inherit;width:min(420px,calc(100vw - 20px));max-height:calc(100dvh - 20px)}#photo[open]{display:grid;gap:12px}#photo::backdrop{background:#120d1cc0}#pic{display:block;width:100%;height:min(560px,calc(100dvh - 230px));object-fit:contain}
 #kinds{display:flex;gap:4px}#kinds button{flex:1;padding:12px 0;border-radius:14px;opacity:.65}#kinds [aria-checked=true]{opacity:1;background:#ffffff1c}#close{padding:15px 20px}#hint{margin:0;text-align:center}#hint:empty{display:none}
-#go{position:fixed;right:20px;top:54px;display:flex;align-items:center;margin:0;padding-left:16px;background:#241a2cf2;border-radius:999px}#go:focus-within{outline:3px solid var(--cream);outline-offset:2px}#go input{width:5.2ch;height:44px;padding:0 0 0 8px;border:0;outline:0;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}#go button{height:44px;padding:0 16px 0 8px;color:var(--amber)}body.making #go{display:none}body:not(.making) #say{top:112px}
+#go{position:fixed;right:20px;top:13px;display:flex;align-items:center;margin:0;padding-left:16px;background:#241a2cf2;border-radius:999px}#go:focus-within{outline:3px solid var(--cream);outline-offset:2px}#go input{width:5.2ch;height:44px;padding:0 0 0 8px;border:0;outline:0;background:none;color:inherit;font:inherit;font-variant-numeric:tabular-nums}#go button{height:44px;padding:0 16px 0 8px;color:var(--amber)}body.making #go{display:none}body:not(.making) #say{top:72px}
 #make{position:fixed;left:50%;bottom:max(14px,env(safe-area-inset-bottom));transform:translateX(-50%);width:min(460px,calc(100vw - 20px));padding:14px;border-radius:26px;background:#241a2cf2;display:grid;grid-template-columns:minmax(0,1fr);gap:10px}[hidden]{display:none!important}
 #tabs{display:flex;gap:4px}#tabs button{flex:1;padding:12px 0;border-radius:14px;opacity:.65}#tabs button[aria-selected=true]{opacity:1;background:#ffffff1c}
 .pane{display:grid;gap:8px;align-content:center;min-height:178px}.row{display:flex;gap:7px;justify-content:center}.row button{flex:1 1 0;max-width:80px;height:54px;border-radius:15px;display:grid;place-items:center;background:#ffffff12;padding:0}.row button[aria-checked=true]{background:var(--cream);color:var(--ink)}
 .row svg{width:38px;height:38px;display:block}.dot{width:28px;height:28px;border-radius:50%;border:2px solid #ffffff40}[aria-checked=true] .dot{border-color:var(--ink)}
 .row.named{justify-content:flex-start}.row.named span:first-child{flex:0 0 62px;align-self:center;opacity:.75}.end{display:flex;justify-content:space-between}#no{padding:15px 20px}body.making{overflow:hidden}body.making canvas{touch-action:none;cursor:grab}
 #say{position:fixed;left:50%;top:62px;transform:translateX(-50%);width:max-content;max-width:calc(100vw - 36px);background:#241a2cf2;padding:12px 18px;border-radius:16px;text-align:center}#say:empty{display:none}#make[inert]{opacity:.75}
-@media(max-width:480px){#yours,#add{padding-left:17px;padding-right:17px}h1{left:18px;top:18px}#n{right:18px;top:21px}#go{right:14px;top:50px}}
+@media(max-width:480px){#yours,#add{padding-left:17px;padding-right:17px}h1{left:18px;top:18px}#go{right:14px;top:9px}}
 @media(max-width:350px){#bar{font-size:14px;gap:6px}#yours,#add{padding-left:13px;padding-right:13px}}
 </style>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.180.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.180.0/examples/jsm/"}}</script>
 </head><body>
 <canvas id="c" aria-label="A tall cat tower at night. Every cat was left by a visitor. Kay and Leo live at the bottom."></canvas>
-<h1>Catscraper</h1><div id="n"></div><form id="go" autocomplete="off" novalidate><label for="to">Storey</label><input id="to" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="go"><button>Go</button></form><div id="say" role="status"></div><div id="bar"><button id="yours" hidden>See your cat</button><button id="add">Add your cat</button><button id="shoot" aria-label="Take a picture" title="Take a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.800"/></svg></button></div>
+<h1>Catscraper</h1><form id="go" autocomplete="off" novalidate><label for="to">Storey</label><input id="to" type="text" inputmode="numeric" pattern="[0-9]*" maxlength="5" enterkeyhint="go"><button>Go</button></form><div id="say" role="status"></div><div id="bar"><button id="yours" hidden>See your cat</button><button id="add">Add your cat</button><button id="shoot" aria-label="Take a picture" title="Take a picture"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.900" stroke-linejoin="round" aria-hidden="true"><path d="M3 8.500a2 2 0 0 1 2-2h2.500L9 4h6l1.500 2.500H19a2 2 0 0 1 2 2V18a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><circle cx="12" cy="13" r="3.800"/></svg></button></div>
 <dialog id="photo" aria-label="Picture"><div id="kinds" role="radiogroup" aria-label="Frame"><button role="radio" data-f="poster">Poster</button><button role="radio" data-f="cuts">Four cuts</button></div><img id="pic" alt=""><p id="hint" role="status"></p><div class="end"><button id="close">Close</button><button id="save">Save picture</button></div></dialog>
 <div id="make" hidden><div id="tabs" role="tablist"><button role="tab" data-t="cat">Cat</button><button role="tab" data-t="eyes">Eyes</button><button role="tab" data-t="tower">Tower</button></div>
 <div class="pane" data-p="cat"><div class="row" role="radiogroup" aria-label="Coat" data-k="coat"></div><div class="row" role="radiogroup" aria-label="Pattern" data-k="pattern"></div><div class="row" role="radiogroup" aria-label="Build" data-k="build"></div></div>
@@ -122,7 +122,7 @@ const boughs = Array.from({ length: 12 }, (_, i) => { const b = branch(i); S.add
 const at = { x: 0, y: 0, v: 0 }; let W, H, view, first = true, tab = 'cat'; const topY = () => spot(last()).y + 2.35, lowY = () => view * .5 - 1.15, span = () => document.body.scrollHeight - innerHeight;
 function fit() {
   W = innerWidth; H = innerHeight; const a = W / H; view = Q.has('all') ? topY() + 4 : Math.max(8.2, (DECK + .15) / a); R.setSize(W, H, false); rt.setSize(Math.round(W * DPR), Math.round(H * DPR)); cam.aspect = a; PX.value = DPR * Math.max(.75, H / 900); quad.material.uniforms.uAsp.value = a;
-  document.body.style.height = H + Math.max(0, topY() - lowY()) * 120 + 'px'; $('#n').textContent = (n => `${n} cat${n === 1 ? '' : 's'}`)(tower.length - (open ? 1 : 0)); boughs.forEach(b => b.position.set(b.userData.side * Math.max(4.1, view * a * .5 - .5), 0, 1.1));
+  document.body.style.height = H + Math.max(0, topY() - lowY()) * 120 + 'px'; boughs.forEach(b => b.position.set(b.userData.side * Math.max(4.1, view * a * .5 - .5), 0, 1.1));
 }
 addEventListener('resize', fit); fit(); scrollTo(0, +(Q.get('at') ?? 0) * span());
 
@@ -162,9 +162,9 @@ async function keep() {
 function visit(i, behavior = 'smooth') { const y = spot(i).y + 1.9, h = topY() - Math.min(lowY(), topY()); scrollTo({ top: h > 0 ? Math.min(1, Math.max(0, (topY() - y) / h)) * span() : 0, behavior: calm ? 'auto' : behavior }); }
 // the storey in the middle of the view; Kay's when scrolled all the way down
 function here() { const y = aim().y; return y < lowY() + .3 ? 0 : Math.min(last(), Math.max(0, Math.round((y - 1.9 - spot(0).y) / STOREY))); }
-// go to a storey by its number. While nobody types, the field shows the storey in view
+// go to a storey by its number. While nobody types, the field shows the top one, which is also how many cats there are
 const to = $('#to'); let typing = false;
-function count() { const n = String(here() + 1); if (!typing && to.value !== n) to.value = n; }
+function count() { const n = String(tower.length); if (!typing && to.value !== n) to.value = n; }
 to.onfocus = () => { typing = true; to.select(); }; to.onblur = () => setTimeout(() => typing = document.activeElement === to, 400); to.oninput = () => to.value = to.value.replace(/\D/g, '');
 $('#go').onsubmit = e => { e.preventDefault(); const n = parseInt(to.value, 10), all = tower.length; if (Number.isNaN(n)) { to.focus(); return; } typing = false; document.activeElement.blur(); if (n < 1 || n > all) say(`The tower has ${all} storeys.`); else say(''); visit(Math.min(all, Math.max(1, n)) - 1); };
 $('#yours').onclick = () => { const id = mine.at(-1 - shown++ % mine.length); visit(tower.findIndex(t => t.id === id)); };   // the newest first, then the others in turn
