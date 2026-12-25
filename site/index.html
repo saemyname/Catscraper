@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button
 <div class="pane" data-p="tower"><div class="row named" role="radiogroup" aria-label="Top" data-k="top"><span>Top</span></div><div class="row named" role="radiogroup" aria-label="Middle" data-k="mid"><span>Middle</span></div><div class="row named" role="radiogroup" aria-label="Floor" data-k="floor"><span>Floor</span></div></div>
 <div class="end"><button id="no">Cancel</button><button id="ok">Leave it here</button></div></div>
 <script type="module">
-// The tower. Cats are kept by server/ (api/cats). ?demo shows sample cats and saves nothing, ?demo=200 as many as you like. ?at=0..1 opens at a height (0 = top), ?make=cat|eyes|tower opens the maker, ?all shows the whole tower, ?snow shows the Christmas snow on any day
+// The tower. Cats are kept by server/ (api/cats). ?demo shows sample cats and saves nothing, ?demo=200 as many as you like. ?at=0..1 opens at a height (0 = top), ?make=cat|eyes|tower opens the maker, ?all shows the whole tower, ?snow shows the Christmas snow and white ground on any day
 import * as THREE from 'three';
 import { loadLeo, RESTS } from '../3D Models/leo/web/leo.js';
 import { grainLook, faceLook, setCat, COATS, PATTERNS, VISITOR_EYES, EYE_COLORS, LEO_EYE } from '../3D Models/leo/web/styles.js';
@@ -44,7 +44,7 @@ import { PX, STOREY, DECK, FLOORS, PERCHES, storey, spot, ground, branch, sky } 
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s), all = s => document.querySelectorAll(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const day = new Date(), XMAS = Q.has('snow') || day.getMonth() === 11 && day.getDate() === 25;   // it snows on Christmas Day, by the visitor's own calendar
 const R = new THREE.WebGLRenderer({ canvas: c, preserveDrawingBuffer: Q.has('shot') }), DPR = Math.min(devicePixelRatio, 2); R.setPixelRatio(DPR); R.setClearColor(0, 0); R.localClippingEnabled = true;
-const cam = new THREE.PerspectiveCamera(17, 1, 1, 600), S = new THREE.Scene(), leo = await loadLeo('../3D Models/leo/web/leo-web-grain.glb', '../3D Models/leo/web/leo-poses.bin'), floor = ground(); S.add(floor);
+const cam = new THREE.PerspectiveCamera(17, 1, 1, 600), S = new THREE.Scene(), leo = await loadLeo('../3D Models/leo/web/leo-web-grain.glb', '../3D Models/leo/web/leo-poses.bin'), floor = ground(XMAS); S.add(floor);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sky()), qs = new THREE.Scene().add(quad), qc = new THREE.Camera(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); quad.frustumCulled = false;
 quad.material.uniforms.uSnow.value = XMAS ? 1 : 0;
 
@@ -203,7 +203,7 @@ function pictures(i) {
   const pose = (r, x, y, z, a) => { k.k.play(r, 0); RESTS.forEach((q, j) => k.k.rest[j] = +(q === r)); k.k.mixer.setTime(1); k.b.position.set(x, y, z); k.b.rotation.y = a; k.U.uEye.value = r === 'roll' ? 4 : d.eye; };
   const snap = ([w, h], x, y, v) => { if (rt.width !== w || rt.height !== h) { R.setPixelRatio(1); R.setSize(w, h, false); rt.setSize(w, h); } cam.aspect = quad.material.uniforms.uAsp.value = w / h; PX.value = Math.max(1.6, h / 900); Object.assign(at, { x, y, v }); look(); if (real) real.g.visible = false; k.g.visible = true; paint(); const c = document.createElement('canvas'); c.width = w; c.height = h; c.getContext('2d').drawImage(R.domElement, 0, 0); return c; };
   try {
-    S.add(k.g); pose('sit', fx, 0, FRONT, .05); const big = snap(SHOTS.poster, 0, Math.max(2.2, y0 - 1), 11.2), four = [snap(SHOTS.cut, fx, y0 + 1.22, 1.75)];
+    S.add(k.g); pose('sit', fx, 0, FRONT, .05); const big = snap(SHOTS.poster, 0, y0 + 1.9, 11.2), four = [snap(SHOTS.cut, fx, y0 + 1.22, 1.75)];
     k.b.rotation.y = .35; four.push(snap(SHOTS.cut, fx, y0 + .82, 2.6)); pose('loaf', P.mid.x, P.mid.y, P.mid.z, -.2); four.push(snap(SHOTS.cut, P.mid.x, y0 + Math.max(2.15, P.mid.y + .45), 2.5)); pose('roll', P.top.x, P.top.y, P.top.z, .2); four.push(snap(SHOTS.cut, P.top.x, y0 + Math.max(3.3, P.top.y + .15), 2.5));
     return { big, four };
   } finally { S.remove(k.g); spare.push(k); R.setPixelRatio(DPR); fit(); Object.assign(at, was); frame(0); }

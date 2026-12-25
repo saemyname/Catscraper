@@ -84,8 +84,14 @@ function sprig(points, leaves, size, flower) {
   for (let i = 0; i < leaves; i++) { const t = .22 + (flower ? .58 : .76) * i / (leaves - 1), l = put(LEAF, DARK, ...c.getPoint(t).toArray(), .9, 0, 0); l.rotation.order = 'ZYX'; l.rotation.z = i % 2 ? .35 : Math.PI - .35; l.scale.setScalar(size * (1.1 - .35 * t)); g.add(l); }
   if (flower) { const e = c.getPoint(1); for (let i = 0; i < 5; i++) { const l = put(LEAF, PETAL, e.x, e.y, e.z + .25, Math.PI / 2, 0, 0); l.rotation.order = 'ZYX'; l.rotation.z = i * 1.2566 + .3; l.scale.setScalar(.27); g.add(l); } } return g;
 }
-export function ground() {
-  const g = new THREE.Group(), hill = put(new THREE.SphereGeometry(1, 96, 48), DARK); hill.scale.set(13, 2.2, 6); hill.position.y = -2.2; g.add(hill);
+// lying snow: nearly white along the crest where the moon reaches, lilac in the hollows
+const SNOW = () => new THREE.ShaderMaterial({ uniforms: { uPx: PX }, vertexShader: `varying vec3 vO; void main(){ vec4 w = modelMatrix * vec4(position, 1.); vO = w.xyz; gl_Position = projectionMatrix * viewMatrix * w; }`,
+  fragmentShader: `uniform float uPx; varying vec3 vO; ${NOISE}
+    void main(){ vec2 q = gl_FragCoord.xy / uPx; float g = h21(floor(q * 1.15)) * .6 + vn(q * .75) * .4 - .5, d = vn(vec2(vO.x * .55 + 7., vO.z * 1.1)) * .7 + vn(vec2(vO.x * 1.5, vO.z * 2.6 + 3.)) * .3, far = smoothstep(4.6, -.5, vO.z);
+      vec3 o = mix(vec3(.40, .36, .58), vec3(.93, .87, .88), smoothstep(.15, .85, far * .75 + d * .5 + g * .22)); o += vec3(.16, .09, .0) * smoothstep(5., .5, abs(vO.x)) * far; gl_FragColor = vec4(min(o * (1. + g * .10), 1.), 1.); }` });
+export function ground(snow) {
+  const g = new THREE.Group(), white = snow && SNOW(), hill = put(new THREE.SphereGeometry(1, 96, 48), white || DARK); hill.scale.set(13, 2.2, 6); hill.position.y = -2.2; g.add(hill);
+  if (snow) for (const [x, y, z, w, h] of [[-5.9, -.62, .2, 2.6, .62], [-3.6, -.34, -.6, 1.7, .42], [4.1, -.40, -.5, 2.1, .50], [7.3, -.85, .3, 2.4, .62]]) { const m = put(new THREE.SphereGeometry(1, 64, 32), white, x, y, z); m.scale.set(w, h, 1.5); g.add(m); }   // drifts
   const P = [[-4.2, 1, .85, 1], [-3.25, 1.3, .5, 0], [3.4, 1.2, .75, 1], [4.65, 1.0, .9, 0], [-5.55, 1.2, 1.2, 0], [6.1, 1.0, 1.25, 1], [-7.15, 1, 1.45, 1], [7.75, 1, 1.4, 0]];
   P.forEach(([x, z, h, f], i) => { const b = i % 2 ? .25 : -.2, s = sprig([[0, 0, 0], [b * .4, h * .8, 0], [b, h * 1.7, .1]], f ? 5 : 7, .55 * h + .12, f); s.position.set(x, -.12 - x * x * .012, z); g.add(s); }); return g;
 }
