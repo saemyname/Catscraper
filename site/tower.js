@@ -93,11 +93,17 @@ export function ground() {
 export function branch(i) { const s = i % 2 ? 1 : -1, g = sprig([[s * 1.9, .7, 0], [s * .8, .35, .1], [0, 0, .1], [-s * .7, -.45, .1]], 8, .62); g.userData.side = s; return g; }
 
 export function sky() {
-  return new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uAsp: { value: 1 }, uPx: PX, uAlt: { value: 0 }, uY: { value: 0 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
-    fragmentShader: `uniform sampler2D t; uniform float uAsp, uPx, uAlt, uY; varying vec2 vUv; ${NOISE}
+  return new THREE.ShaderMaterial({ depthTest: false, depthWrite: false, uniforms: { t: { value: null }, uAsp: { value: 1 }, uPx: PX, uAlt: { value: 0 }, uY: { value: 0 }, uT: { value: 0 }, uSnow: { value: 0 }, uNear: { value: 1 } }, vertexShader: `varying vec2 vUv; void main(){ vUv = uv; gl_Position = vec4(position.xy, 0., 1.); }`,
+    fragmentShader: `uniform sampler2D t; uniform float uAsp, uPx, uAlt, uY, uT, uSnow, uNear; varying vec2 vUv; ${NOISE}
+      // one sheet of falling snow. n = flakes per screen height, v = fall speed, k = how much it moves with the tower, r = flake size
+      float flakes(vec2 p, float n, float v, float k, float r, float id, float g){ vec2 u = vec2(p.x + id * 3.7, p.y + uY * k + uT * v) * n; u.x += sin(uT * .22 + id * 2. + p.y * 2.) * .35; vec2 s = floor(u), f = fract(u) - .5; float a = h21(s + id * 17.), b = h21(s + id * 17. + 41.);
+        vec2 o = vec2((a - .5) * .5 + sin(uT * (.5 + b) + a * 6.3) * .12, (b - .5) * .6); return step(.71, h21(s + id * 17. + 83.)) * (1. - smoothstep(r * .7, r, length(f - o) + g * r * .35)) * (.55 + .45 * a); }
       vec3 back(vec2 uv, vec2 q){ vec2 p = (uv - .5) * vec2(uAsp, 1.); float g = h21(floor(q * 1.1)) - .5, r = .36 * min(1., uAsp * 1.15);
         vec3 lo = mix(vec3(.130, .070, .130), vec3(.050, .040, .110), uAlt), hi = mix(vec3(.050, .052, .130), vec3(.016, .020, .066), uAlt), o = mix(lo, hi, smoothstep(0., .95, uv.y + g * .25)); float d = length(p - vec2(0., mix(.02, .10, uAlt))) - r;
         o += vec3(.34, .17, .04) * exp(-max(d, 0.) * 13.) * (.6 + g * .5); vec3 moon = mix(vec3(1., .60, .20), vec3(1., .78, .40), smoothstep(-.35, .05, -d - .1 + g * .3)); o = mix(moon, o, smoothstep(-.002, .003, d));
         vec2 u = vec2(p.x, p.y + uY) * 9., s = floor(u), f = fract(u) - .5; float h = h21(s + 3.), z = mix(.86, .66, uAlt); if (h > z && d > .03) o = mix(o, vec3(1., .72, .32), (1. - smoothstep(.016, .032, length(f - (vec2(h21(s + 1.), h21(s + 8.)) - .5) * .6))) * (.4 + .6 * h21(s + 5.))); return o; }
-      void main(){ vec2 q = gl_FragCoord.xy / uPx; vec4 s = texture2D(t, vUv); vec3 c = s.rgb + back(vUv, q) * (1. - s.a); float g = h21(floor(q * 1.25)) * .6 + vn(q * .6) * .4 - .5; gl_FragColor = vec4(max(c * (1. + g * .34) + g * .012, 0.), 1.);\n#include <colorspace_fragment>\n}` });
+      void main(){ vec2 q = gl_FragCoord.xy / uPx; vec4 s = texture2D(t, vUv); float g = h21(floor(q * 1.25)) * .6 + vn(q * .6) * .4 - .5; vec3 sky = back(vUv, q);
+        if (uSnow > 0.) { vec2 p = (vUv - .5) * vec2(uAsp, 1.); float far = max(flakes(p, 19., .045, 1., .085, 1., g) * .55, flakes(p, 13., .065, 1.8, .085, 2., g) * .8); sky = mix(sky, vec3(1., .93, .84), far * uSnow); }
+        vec3 c = s.rgb + sky * (1. - s.a);
+        if (uSnow > 0.) { vec2 p = (vUv - .5) * vec2(uAsp, 1.); float near = max(flakes(p, 8.5, .095, 3.6, .075, 3., g) * .9, flakes(p, 5., .14, 5., .062, 4., g)); c = mix(c, vec3(1., .93, .84), near * uSnow * uNear); } gl_FragColor = vec4(max(c * (1. + g * .34) + g * .012, 0.), 1.);\n#include <colorspace_fragment>\n}` });
 }

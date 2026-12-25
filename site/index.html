@@ -34,7 +34,7 @@ button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}button
 <div class="pane" data-p="tower"><div class="row named" role="radiogroup" aria-label="Top" data-k="top"><span>Top</span></div><div class="row named" role="radiogroup" aria-label="Middle" data-k="mid"><span>Middle</span></div><div class="row named" role="radiogroup" aria-label="Floor" data-k="floor"><span>Floor</span></div></div>
 <div class="end"><button id="no">Cancel</button><button id="ok">Leave it here</button></div></div>
 <script type="module">
-// The tower. Cats are kept by server/ (api/cats). ?demo shows sample cats and saves nothing, ?demo=200 as many as you like. ?at=0..1 opens at a height (0 = top), ?make=cat|eyes|tower opens the maker, ?all shows the whole tower
+// The tower. Cats are kept by server/ (api/cats). ?demo shows sample cats and saves nothing, ?demo=200 as many as you like. ?at=0..1 opens at a height (0 = top), ?make=cat|eyes|tower opens the maker, ?all shows the whole tower, ?snow shows the Christmas snow on any day
 import * as THREE from 'three';
 import { loadLeo, RESTS } from '../3D Models/leo/web/leo.js';
 import { grainLook, faceLook, setCat, COATS, PATTERNS, VISITOR_EYES, EYE_COLORS, LEO_EYE } from '../3D Models/leo/web/styles.js';
@@ -42,9 +42,11 @@ import { FIELDS, encode, decode } from './code.js';
 import { SHOTS, poster, cuts } from './photo.js';
 import { PX, STOREY, DECK, FLOORS, PERCHES, storey, spot, ground, branch, sky } from './tower.js';
 const Q = new URLSearchParams(location.search), $ = s => document.querySelector(s), all = s => document.querySelectorAll(s), calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const day = new Date(), XMAS = Q.has('snow') || day.getMonth() === 11 && day.getDate() === 25;   // it snows on Christmas Day, by the visitor's own calendar
 const R = new THREE.WebGLRenderer({ canvas: c, preserveDrawingBuffer: Q.has('shot') }), DPR = Math.min(devicePixelRatio, 2); R.setPixelRatio(DPR); R.setClearColor(0, 0); R.localClippingEnabled = true;
 const cam = new THREE.PerspectiveCamera(17, 1, 1, 600), S = new THREE.Scene(), leo = await loadLeo('../3D Models/leo/web/leo-web-grain.glb', '../3D Models/leo/web/leo-poses.bin'), floor = ground(); S.add(floor);
 const quad = new THREE.Mesh(new THREE.PlaneGeometry(2, 2), sky()), qs = new THREE.Scene().add(quad), qc = new THREE.Camera(), rt = new THREE.WebGLRenderTarget(4, 4, { type: THREE.HalfFloatType, samples: 4 }); quad.frustumCulled = false;
+quad.material.uniforms.uSnow.value = XMAS ? 1 : 0;
 
 const pick = a => a[Math.random() * a.length | 0], SIZE = .74, PACE = .85, SPEED = .36 * 1.25 / .60 * SIZE * PACE, REACH = 1.25, FRONT = .75, JUMP = 1.25, cats = [], rnd = (a, b) => a + (b - a) * Math.random();   // SPEED follows the stride, so paws do not slide
 // ---------- who lives here: tower[0] is Kay, tower[1] is Leo, then every saved cat from the oldest up ----------
@@ -191,7 +193,7 @@ function look(dt) {
   for (const k of cats) { const v = k.g.position.y > lo && k.g.position.y < hi; k.g.visible = v; if (!v || dt === undefined) continue; drawn++; if (!calm) live(k, dt); else { k.b.rotation.y = k === open ? k.turn : k.yaw; k.mix.forEach((m, i) => k.k.rest[i] = m); k.k.mixer.update(0); } if (k.drop < 1) k.drop = Math.min(1, k.drop + dt * 1.9); const e = 1 - (1 - k.drop) ** 3; if (k === open || k.drop < 1) k.b.position.y = .01 + (1 - e) * 1.4; }
   floor.visible = lo < 1; boughs.forEach((b, i) => { const y = 8.5 + i * 7.1; b.position.y = y + 85.2 * Math.max(0, Math.round((at.y - y) / 85.2)); }); boughs.forEach(b => b.visible = b.position.y > lo - 1 && b.position.y < Math.min(hi + 1, topY() - 4)); }
 function paint() {
-  const U = quad.material.uniforms; U.uAlt.value = Math.min(1, Math.max(0, (at.y - 3) / 40)); U.uY.value = at.y * .03; U.t.value = rt.texture; R.setRenderTarget(rt); R.clear(); R.render(S, cam); R.setRenderTarget(null); R.render(qs, qc);
+  const U = quad.material.uniforms; U.uAlt.value = Math.min(1, Math.max(0, (at.y - 3) / 40)); U.uY.value = at.y * .03; U.uT.value = calm ? 0 : now % 3600; U.uNear.value = open ? 0 : 1; U.t.value = rt.texture; R.setRenderTarget(rt); R.clear(); R.render(S, cam); R.setRenderTarget(null); R.render(qs, qc);
 }
 // ---------- pictures ----------
 // The pictures are drawn apart from the screen, always the same size. A stand-in cat poses, so the real one is not disturbed
