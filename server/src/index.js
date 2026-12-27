@@ -1,6 +1,6 @@
 // The tower everyone shares. Cloudflare Worker + one Durable Object, like Puzzle Pervert.
 import { DurableObject } from 'cloudflare:workers';
-import { valid } from '../../site/code.js';
+import { FIELDS, encode, valid } from '../../site/code.js';
 
 const DAILY = 5;                                                   // cats one connection may leave in a day (a family or an office shares one)
 const json = (body, status = 200) => Response.json(body, { status, headers: { 'cache-control': 'no-store' } });
@@ -11,7 +11,17 @@ export class Tower extends DurableObject {
     super(ctx, env); this.sql = ctx.storage.sql;
     this.sql.exec(`CREATE TABLE IF NOT EXISTS cats (id INTEGER PRIMARY KEY AUTOINCREMENT, code TEXT NOT NULL, at INTEGER NOT NULL, key TEXT NOT NULL UNIQUE);
       CREATE TABLE IF NOT EXISTS today (day INTEGER NOT NULL, salt TEXT NOT NULL);
-      CREATE TABLE IF NOT EXISTS visits (who TEXT PRIMARY KEY, n INTEGER NOT NULL)`);
+      CREATE TABLE IF NOT EXISTS visits (who TEXT PRIMARY KEY, n INTEGER NOT NULL);
+      CREATE TABLE IF NOT EXISTS done (what TEXT PRIMARY KEY)`);
+    this.neighbours(+env.NEIGHBOURS || 0);
+  }
+  // random cats that move in once, above whoever is already there. Their keys start with "neighbour-", which no visitor's key can, so they can be told apart later
+  neighbours(n) {
+    if (!n || this.sql.exec("SELECT what FROM done WHERE what = 'neighbours'").toArray().length) return;
+    this.ctx.storage.transactionSync(() => {
+      for (let i = 1; i <= n; i++) this.sql.exec('INSERT INTO cats (code, at, key) VALUES (?, ?, ?)', encode(Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k, v[Math.random() * v.length | 0]]))), Date.now(), 'neighbour-' + i);
+      this.sql.exec("INSERT INTO done VALUES ('neighbours')");
+    });
   }
   list() { return this.sql.exec('SELECT id, code FROM cats ORDER BY id').raw().toArray(); }
   // addresses are never stored: only a salted hash, and both the salt and the hashes are thrown away every day
