@@ -64,11 +64,11 @@ function furnish(k, top) { if (k.st) { k.g.remove(k.st); k.st.userData.free?.();
 const spare = [], liveAt = i => cats.find(k => k.i === i), last = () => tower.length - 1;
 function newCat() {
   const k = leo.make(14), g = new THREE.Group(), b = new THREE.Group(), U = grainLook(k, leo, new THREE.Vector3(.45, .75, -.5)); U.uPx = PX; faceLook(k, { nose: '#5a2430', whisk: '#ffdf9c', tuft: '#8a3f2a' }); const clip = new THREE.Plane(new THREE.Vector3(0, 1, 0), 1e4), wall = clip.clone(); k.object.traverse(o => { if (o.isMesh) o.material.clippingPlanes = [clip, wall]; });
-  k.object.position.z = .32; b.add(k.object); b.scale.setScalar(SIZE); g.add(b); return { g, b, k, U, clip, wall };
+  k.object.position.z = .32; b.add(k.object); b.scale.setScalar(SIZE); g.add(b); return { g, b, k, U, clip, wall, head: k.object.getObjectByName('head') };
 }
 // put the cat of storey i on the tower. mood = already busy with something, as if it had been there all along
 function seat(i, mood) {
-  const k = spare.pop() ?? newCat(), s = spot(i), d = tower[i].d; Object.assign(k, { i, d, side: s.side, low: false, leg: undefined, calm: 0, drop: 1, yaw: 0, look: rnd(-.6, .6), wait: rnd(1, 5), at: 'deck', pose: null, mix: [0, 0, 0], plan: [], jump: null, turn: .3, blink: rnd(1, 6) });
+  const k = spare.pop() ?? newCat(), s = spot(i), d = tower[i].d; Object.assign(k, { i, d, side: s.side, low: false, leg: undefined, calm: 0, drop: 1, yaw: 0, look: rnd(-.6, .6), wait: rnd(1, 5), at: 'deck', pose: null, mix: [0, 0, 0], plan: [], jump: null, turn: .3, blink: rnd(1, 6), notice: null, nod: 0 });
   k.g.position.y = s.y; k.k.build(d.build); setCat(k.U, { fluff: 0, ...d }); RESTS.forEach((_, j) => k.k.rest[j] = 0); shut(k); k.k.play('stand', 0); k.k.mixer.setTime(rnd(0, 5)); furnish(k, i === last());
   k.b.position.set(k.st.userData.dx + rnd(-1, 1) * REACH, 0, FRONT); k.yaw = k.look; S.add(k.g); cats.push(k);
   if (mood && d.name) { k.b.position.x = -s.side * .55; k.look = k.yaw = -s.side * .1; settle(k, d === LEO.d ? 'sit' : 'loaf', true); } else if (mood) { const n = pick(['deck', 'deck', ...Object.keys(k.st.userData.places)]); if (n !== 'deck') putAt(k, n); }
@@ -99,12 +99,15 @@ function live(k, dt) {
   { const T = k.at === 'den' && k.pose && place(k, 'den').tube, w = k.wall;   // the round wall of the tunnel hides a tail lying against it
     if (T) { const D = place(k, 'den'); w.normal.set(-D.nz, 1, D.nx).multiplyScalar(Math.SQRT1_2); w.constant = T.r - (w.normal.x * T.x + w.normal.y * (T.y + k.g.position.y) + w.normal.z * T.z); } else { w.normal.set(0, 1, 0); w.constant = 1e4; } }
   const p = k.b.position; let clip = 'stand', rate = 1;
+  const n = k.notice, see = n && k !== open && !k.jump && (n.t += dt) > 0 && n.t < SEE;   // a new neighbour: stop, turn that way and lift the head, then carry on
+  if (see && !n.seen) { n.seen = true; if (k.at !== 'den') k.look = Math.max(-.5, Math.min(.5, (n.x - p.x) * .5)); k.wait = Math.max(k.wait, SEE + 1); }
   if (k === open) { k.yaw = k.turn; p.x += (k.st.userData.dx * .5 - p.x) * Math.min(1, dt * 6); p.z = FRONT; }
   else if (k.jump) {                                              // the clip crouches, flies from 30 % to 66 % and lands
     const j = k.jump; j.t += dt; const u = Math.min(1, Math.max(0, (j.t / JUMP - .30) / .36)); clip = null; p.lerpVectors(j.a, j.b, u); p.y += (.42 + .10 * Math.abs(j.b.y - j.a.y)) * 4 * u * (1 - u); p.z += j.out * Math.sin(Math.PI * u);
     if (j.t >= JUMP) { p.copy(j.b); k.at = j.to; k.jump = null; k.look = rnd(-.45, .45); k.k.play('stand', .25); }
   } else if (k.pose) { clip = null; turnTo(k, k.look, dt); k.calm += dt; if ((k.wait -= dt) < 0) { k.pose = null; k.k.play(k.low ? 'creep' : 'stand', .7); } }
   else if (k.mix.some(v => v > 0)) clip = null;                   // getting up
+  else if (see && !k.low) { if (turnTo(k, k.look, dt) > .25) { clip = 'walk'; rate = PACE; } }
   else if (k.plan.length) {
     const [what, arg] = k.plan[0];
     if (what === 'walk') { const d = arg - p.x; clip = 'walk'; rate = PACE; if (turnTo(k, Math.sign(d) * 1.45, dt) < .7) p.x += Math.sign(d) * Math.min(SPEED * dt, Math.abs(d)); if (Math.abs(d) < .012) { k.plan.shift(); k.look = Math.max(-1, Math.min(1, rnd(-.6, .6) + p.x * .4)); k.wait = rnd(2, 6); } }
@@ -117,10 +120,14 @@ function live(k, dt) {
     if (what === 'rest') { if (turnTo(k, k.look, dt) < .05) { k.plan.shift(); settle(k, pick(FITS[k.at === 'deck' ? 'deck' : place(k, k.at).kind])); clip = null; } else { clip = k.low ? 'creep' : 'walk'; rate = PACE; } }
   } else if (k.low) { next(k); clip = null; } else { if (turnTo(k, k.look, dt) > .25) { clip = 'walk'; rate = PACE; } if ((k.wait -= dt) < 0) next(k); }
   if (clip) k.k.play(clip, .3); k.b.rotation.y = k.yaw; RESTS.forEach((r, i) => { const w = r === k.pose ? 1 : 0; k.mix[i] += Math.sign(w - k.mix[i]) * Math.min(Math.abs(w - k.mix[i]), dt / .7); k.k.rest[i] = k.mix[i] * k.mix[i] * (3 - 2 * k.mix[i]); });
-  k.k.mixer.update(dt * rate); k.blink -= dt; if (k.blink < -.13) k.blink = rnd(3, 8); k.U.uEye.value = k !== open && (k.blink < 0 || k.pose === 'roll' && k.calm > 1.5) ? 4 : k.d.eye;   // 4 = closed
+  k.k.mixer.update(dt * rate); { const w = see ? 1 : 0; k.nod += Math.sign(w - k.nod) * Math.min(Math.abs(w - k.nod), dt / .4); if (k.nod > 0) k.head.quaternion.multiply(TILT.setFromAxisAngle(NOD, -n.up * .5 * k.nod * k.nod * (3 - 2 * k.nod))); else if (n && n.t >= SEE) k.notice = null; }
+  k.blink -= dt; if (k.blink < -.13) k.blink = rnd(3, 8); k.U.uEye.value = k !== open && (k.blink < 0 || k.pose === 'roll' && k.calm > 1.5 && !see) ? 4 : k.d.eye;   // 4 = closed
   for (const t of k.st.userData.toys ?? []) t.rotation.z = Math.sin(now * 1.3 + k.g.position.y + t.position.x) * .12;
 }
-let open = null, now = 0, shown = 0;
+let open = null, now = 0, shown = 0, greet = null; const SEE = 2.6, NOD = new THREE.Vector3(1, 0, 0), TILT = new THREE.Quaternion();
+// when a cat moves in, the neighbours above and below look its way once, and the view takes in the storey below for a moment
+function hello(i) { if (calm) return; const x = liveAt(i)?.b.position.x ?? 0; for (const s of [-1, 1]) { const q = liveAt(i + s) ?? (tower[i + s] && seat(i + s, true)); if (q) q.notice = { t: -.6, up: -s, x }; } greet = { y: spot(i).y - 1.7, until: now + SEE + 1.2 }; }
+addEventListener('wheel', () => greet = null, { passive: true }); addEventListener('touchstart', () => greet = null, { passive: true }); addEventListener('keydown', () => greet = null);
 const BUILD = ['slim', 'mid', 'fat'], C = Object.keys(COATS), E = Object.keys(VISITOR_EYES).map(Number).sort((a, b) => (b === LEO_EYE) - (a === LEO_EYE) || a - b), EC = [...Object.keys(EYE_COLORS), 'odd'];
 const boughs = Array.from({ length: 12 }, (_, i) => { const b = branch(i); S.add(b); return b; });
 
@@ -146,21 +153,21 @@ function show(t) { tab = t; all('#tabs button').forEach(b => b.setAttribute('ari
 all('#tabs button').forEach(b => b.onclick = () => show(b.dataset.t));
 const top = (i, f) => { const k = liveAt(i); if (k) furnish(k, f); };                                  // the storey under a new one gets a full post
 function start(t) {
-  say(''); typing = false; scrollTo({ top: 0 }); tower.push({ id: -1, key: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''), d: Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k, pick(v)])) }); top(last() - 1, false);
+  say(''); typing = false; greet = null; scrollTo({ top: 0 }); tower.push({ id: -1, key: [...crypto.getRandomValues(new Uint8Array(16))].map(b => b.toString(16).padStart(2, '0')).join(''), d: Object.fromEntries(Object.entries(FIELDS).map(([k, v]) => [k, pick(v)])) }); top(last() - 1, false);
   open = seat(last()); open.b.position.x = open.st.userData.dx * .5; open.yaw = open.turn; open.drop = calm ? 1 : 0; $('#make').hidden = false; $('#bar').hidden = true; document.body.classList.add('making'); show(t); mark(); fit();
 }
 function done() { open = null; document.body.classList.remove('making'); $('#make').hidden = true; $('#bar').hidden = false; fit(); }
 function cancel() { leave(open); tower.pop(); top(last(), true); say(''); done(); scrollTo({ top: 0 }); }
 async function keep() {
   const k = open, t = tower[k.i], stay = () => { k.wait = 2; k.look = k.yaw = Math.atan2(Math.sin(k.yaw), Math.cos(k.yaw)); done(); };
-  if (DEMO) { t.id = tower.length; stay(); return; }
+  if (DEMO) { t.id = tower.length; stay(); hello(k.i); return; }
   const m = $('#make'), b = $('#ok'), word = b.textContent; m.inert = true; b.textContent = 'Leaving…'; say('');
   try {
     const r = await fetch('api/cats', { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ code: encode(t.d), key: t.key }), signal: AbortSignal.timeout(12000) });
     if (r.status === 429) { say('Enough cats have moved in from your network today. Try again tomorrow.'); return; } if (!r.ok) throw 0;
     const { id, cats: rows } = await r.json(), was = tower; tower = home(rows); const i = tower.findIndex(q => q.id === id);
     for (const q of [...cats]) if (q !== k) { if (tower[q.i]?.id !== was[q.i].id) leave(q); else if (q.i === last() || q.i === was.length - 2) furnish(q, q.i === last()); }   // others may have moved in meanwhile
-    if (i !== k.i || i !== last()) { k.i = i; k.side = spot(i).side; k.g.position.y = spot(i).y; furnish(k, i === last()); k.b.position.x = k.st.userData.dx * .5; } shown = 0; remember([...mine.filter(m => m !== id && tower.some(q => q.id === m)), id]); stay(); visit(i, 'auto');
+    if (i !== k.i || i !== last()) { k.i = i; k.side = spot(i).side; k.g.position.y = spot(i).y; furnish(k, i === last()); k.b.position.x = k.st.userData.dx * .5; } shown = 0; remember([...mine.filter(m => m !== id && tower.some(q => q.id === m)), id]); stay(); visit(i, 'auto'); hello(i);
   } catch { say('Your cat could not be saved. Try again.'); } finally { m.inert = false; b.textContent = word; }
 }
 // scroll to a storey
@@ -183,10 +190,11 @@ vv?.addEventListener('scroll', stayPut); vv?.addEventListener('resize', stayPut)
 async function keyboardGone() { const end = performance.now() + 700; while (vv && vv.scale < 1.01 && (vv.offsetTop > 1 || vv.height < H - 80) && performance.now() < end) await new Promise(requestAnimationFrame); }
 $('#yours').onclick = () => { const id = mine.at(-1 - shown++ % mine.length); visit(tower.findIndex(t => t.id === id)); };   // the newest first, then the others in turn
 $('#add').onclick = () => start('cat'); $('#ok').onclick = keep; $('#no').onclick = cancel; if (Q.has('make')) start(Q.get('make') || 'cat');
-let drag = null; c.onpointerdown = e => { to.blur(); if (!open) return; drag = e.clientX; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (drag === null || !open) return; open.turn += (e.clientX - drag) * .010; open.yaw = open.turn; drag = e.clientX; }; c.onpointerup = c.onpointercancel = () => drag = null;
+let drag = null; c.onpointerdown = e => { greet = null; to.blur(); if (!open) return; drag = e.clientX; c.setPointerCapture(e.pointerId); }; c.onpointermove = e => { if (drag === null || !open) return; open.turn += (e.clientX - drag) * .010; open.yaw = open.turn; drag = e.clientX; }; c.onpointerup = c.onpointercancel = () => drag = null;
 
 // what the camera looks at: the tower while scrolling, the cat, its face or its storey while making
 function aim() {
+  if (!open && greet) return { x: 0, y: greet.y, v: Math.max(view, 10) };
   if (!open && held !== null) return { x: 0, y: held, v: view };
   if (!open) { const t = span() > 0 ? Math.min(1, scrollY / span()) : 1; return { x: 0, y: Q.has('all') ? view / 2 - 1.5 : topY() + (Math.min(lowY(), topY()) - topY()) * t, v: view }; }
   const b = open.g.position.y, [x, y, w, h] = tab === 'eyes' ? [open.b.position.x + Math.sin(open.yaw) * .55, b + 1.20, 1.15, .95] : tab === 'cat' ? [open.b.position.x + Math.sin(open.yaw) * .1, b + .84, 2.3, 2.15] : [0, b + 2.05, DECK + .1, 4.9], p = $('#make').offsetHeight + 24, free = Math.max(120, H - p - 56), v = Math.max(h * H / free, w * H / W);
@@ -195,7 +203,7 @@ function aim() {
 const clock = new THREE.Clock(); let drawn = 0;
 function frame(dt) {
   now += dt; const g = aim(), k = first || calm ? 1 : 1 - Math.exp(-dt * (open ? 5 : 7)); first = false; for (const q of ['x', 'y', 'v']) at[q] += (g[q] - at[q]) * k;
-  look(dt); paint(); stayPut(); if (!open) count();
+  if (greet && now > greet.until) greet = null; look(dt); paint(); stayPut(); if (!open) count();
 }
 // everything seen from `at`. dt = undefined: a still picture, nobody moves
 function look(dt) {
@@ -222,7 +230,7 @@ let pics = null, kind = 'poster'; const touch = matchMedia('(pointer: coarse)').
 function frameIt(f) { kind = f; all('#kinds button').forEach(b => b.setAttribute('aria-checked', b.dataset.f === f)); $('#hint').textContent = ''; if (pics) { $('#pic').src = pics[f].url; $('#pic').alt = f === 'poster' ? `${pics.title} on the cat tower, as a poster` : `${pics.title} in four poses`; } }
 all('#kinds button').forEach(b => b.onclick = () => frameIt(b.dataset.f));
 $('#shoot').onclick = async () => {
-  const b = $('#shoot'); b.disabled = true; const i = here();
+  const b = $('#shoot'); b.disabled = true; greet = null; const i = here();
   try {
     const { big, four } = pictures(i), t = new Date(), date = [t.getFullYear(), t.getMonth() + 1, t.getDate()].map(n => String(n).padStart(2, '0')).join('.'), title = name(i), got = await Promise.all([poster(big, title, date), cuts(four, title, date)]); pics = { title };
     ['poster', 'cuts'].forEach((f, j) => { const file = new File([got[j]], `catscraper-${title.toLowerCase().replace(' ', '-')}-${f}.jpg`, { type: 'image/jpeg' }); pics[f] = { file, url: URL.createObjectURL(file) }; });
